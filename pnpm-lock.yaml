@@ -207,8 +207,8 @@ importers:
         specifier: 0.18.5
         version: 0.18.5
       '@changesets/cli':
-        specifier: 3.1.0
-        version: 3.1.0
+        specifier: 3.2.0
+        version: 3.2.0
       '@marcalexiei/eslint-config':
         specifier: 9.1.0
         version: 9.1.0(@typescript/typescript6@6.0.2)(@vitest/eslint-plugin@1.6.28)(eslint-import-resolver-typescript@4.4.6)(eslint-plugin-import-x@4.20.3)(eslint-plugin-unicorn@81.0.2)(eslint@10.16.0)(supports-color@7.2.0)(typescript-eslint@8.77.0)(typescript@7.1.2)
@@ -232,7 +232,7 @@ importers:
         version: 1.6.28(@typescript-eslint/eslint-plugin@8.77.0)(@typescript/typescript6@6.0.2)(eslint@10.16.0)(supports-color@7.2.0)(typescript@7.1.2)(vitest@5.1.2)
       changesets-changelog-github-conventional:
         specifier: 0.2.0
-        version: 0.2.0(@changesets/cli@3.1.0)
+        version: 0.2.0(@changesets/cli@3.2.0)
       dedent:
         specifier: 1.7.2
         version: 1.7.2
@@ -340,8 +340,8 @@ packages:
     resolution: {integrity: sha512-mIHmO9iMRPcdORzrhY1ZwyQ+rPj6PxjzjjidyIhYEYepr4Sqy9cZiVpzPCd5YMywEa3XR2t7BJk5CHVmtCx/DQ==}
     engines: {node: ^22.11 || ^24 || >=26}
 
-  '@changesets/cli@3.1.0':
-    resolution: {integrity: sha512-5kiOk7//PkF2M0kdSR/cAlGVSCRH7BGTLjoR3KL/AVUw5/mnT0xFsCh1atajczKbup8tKDnG4UIW2ZpFHn62fw==}
+  '@changesets/cli@3.2.0':
+    resolution: {integrity: sha512-nvhvc22zwAbkKSmI41TWmPRpd749zFxabr8rxl7cV8cUrp5N5d8o+I3QhOR3tjjypweY1QpV0b4Q2FEeqzeAfA==}
     engines: {node: ^22.11 || ^24 || >=26, npm: '>=10.9.0', pnpm: '>=10.0.0', yarn: '>=4.5.2'}
     hasBin: true
 
@@ -3200,7 +3200,7 @@ snapshots:
       '@changesets/get-github-info': 1.0.1
       '@changesets/types': 7.1.0
 
-  '@changesets/cli@3.1.0':
+  '@changesets/cli@3.2.0':
     dependencies:
       '@changesets/apply-release-plan': 8.2.0
       '@changesets/assemble-release-plan': 7.1.0
@@ -4286,10 +4286,10 @@ snapshots:
 
   change-case@5.4.4: {}
 
-  changesets-changelog-github-conventional@0.2.0(@changesets/cli@3.1.0):
+  changesets-changelog-github-conventional@0.2.0(@changesets/cli@3.2.0):
     dependencies:
       '@changesets/changelog-github': 2.0.1
-      '@changesets/cli': 3.1.0
+      '@changesets/cli': 3.2.0
       '@changesets/get-github-info': 1.0.1
       '@changesets/types': 7.1.0
       '@manypkg/get-packages': 3.1.0
