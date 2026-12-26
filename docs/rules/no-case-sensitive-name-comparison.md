@@ -59,4 +59,4 @@ For example, `@charset` is only valid in lowercase.
 
 ## Further Reading
 
-- [Stylelint: working on rules](https://stylelint.io/developer-guide/rules), which lists case sensitivity among the edge cases to test
+- [Stylelint: working on rules](https://stylelint.io/contributor-guide/rules), which lists case sensitivity among the edge cases to test
