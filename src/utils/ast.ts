@@ -71,3 +71,42 @@ export function getConstantValue(variable: ScopeVariable | null): TSESTree.Expre
     ? null
     : definition.node.init;
 }
+
+/** The property `node` reads, directly or through a variable: `decl.prop`, `const { prop } = decl`. */
+export function getReadProperty(
+  sourceCode: SourceCode,
+  node: TSESTree.Node,
+): { object: TSESTree.Node; key: string | null } | null {
+  if (node.type === AST_NODE_TYPES.MemberExpression) {
+    return { object: node.object, key: getStaticKey(node) };
+  }
+
+  if (node.type !== AST_NODE_TYPES.Identifier) {
+    return null;
+  }
+
+  const variable = findVariable(sourceCode, node);
+  const value = getConstantValue(variable);
+
+  if (value) {
+    return getReadProperty(sourceCode, value);
+  }
+
+  const definition = variable?.defs.at(0);
+
+  if (
+    definition?.type !== 'Variable' ||
+    definition.node.id.type !== AST_NODE_TYPES.ObjectPattern ||
+    !definition.node.init
+  ) {
+    return null;
+  }
+
+  const property = definition.node.id.properties.find(
+    (item) => item.type === AST_NODE_TYPES.Property && item.value === definition.name,
+  );
+
+  return property?.type === AST_NODE_TYPES.Property
+    ? { object: definition.node.init, key: getStaticKey(property) }
+    : null;
+}

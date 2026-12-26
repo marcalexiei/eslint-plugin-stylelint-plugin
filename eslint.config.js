@@ -34,7 +34,7 @@ export default defineConfig(
           format: ['camelCase', 'PascalCase'],
         },
         {
-          selector: 'objectLiteralProperty',
+          selector: ['objectLiteralProperty', 'objectLiteralMethod'],
           modifiers: ['requiresQuotes'],
           format: null,
         },

@@ -32,12 +32,14 @@ Find out more about [Oxlint's `jsPlugins`](https://oxc.rs/docs/guide/usage/linte
 ✅ Set in the `recommended` configuration.\
 🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).
 
-| Name                                                           | Description                                                                  | 💼  | ⚠️  | 🔧  |
-| :------------------------------------------------------------- | :--------------------------------------------------------------------------- | :-- | :-- | :-- |
-| [no-comment-loss-in-fix](docs/rules/no-comment-loss-in-fix.md) | Disallow fixes that remove the comments inside values, params and selectors  | ✅  |     |     |
-| [prefer-message-args](docs/rules/prefer-message-args.md)       | Require message arguments to be passed to `report()` as `messageArgs`        | ✅  |     | 🔧  |
-| [prefer-report-index](docs/rules/prefer-report-index.md)       | Prefer `index` and `endIndex` over `word` in `report()` calls                |     | ✅  |     |
-| [require-test-positions](docs/rules/require-test-positions.md) | Require the start and end positions of the problems expected by `testRule()` |     |     |     |
+| Name                                                                                 | Description                                                                  | 💼  | ⚠️  | 🔧  |
+| :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :-- | :-- | :-- |
+| [no-case-sensitive-name-comparison](docs/rules/no-case-sensitive-name-comparison.md) | Disallow case-sensitive comparisons of property and at-rule names            | ✅  |     |     |
+| [no-comment-loss-in-fix](docs/rules/no-comment-loss-in-fix.md)                       | Disallow fixes that remove the comments inside values, params and selectors  | ✅  |     |     |
+| [no-comment-shift-in-report](docs/rules/no-comment-shift-in-report.md)               | Disallow reported positions that are shifted by the comments before them     | ✅  |     |     |
+| [prefer-message-args](docs/rules/prefer-message-args.md)                             | Require message arguments to be passed to `report()` as `messageArgs`        | ✅  |     | 🔧  |
+| [prefer-report-index](docs/rules/prefer-report-index.md)                             | Prefer `index` and `endIndex` over `word` in `report()` calls                |     | ✅  |     |
+| [require-test-positions](docs/rules/require-test-positions.md)                       | Require the start and end positions of the problems expected by `testRule()` |     |     |     |
 
 <!-- end auto-generated rules list -->
 

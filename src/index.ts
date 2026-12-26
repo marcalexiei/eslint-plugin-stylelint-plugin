@@ -1,7 +1,9 @@
 import type { ESLint, Linter, Rule } from 'eslint';
 
 import { PLUGIN_NAME, PLUGIN_VERSION } from './meta.js';
+import { noCaseSensitiveNameComparison } from './rules/no-case-sensitive-name-comparison.js';
 import { noCommentLossInFix } from './rules/no-comment-loss-in-fix.js';
+import { noCommentShiftInReport } from './rules/no-comment-shift-in-report.js';
 import { preferMessageArgs } from './rules/prefer-message-args.js';
 import { preferReportIndex } from './rules/prefer-report-index.js';
 import { requireTestPositions } from './rules/require-test-positions.js';
@@ -14,7 +16,9 @@ const eslintPluginStylelintPlugin = {
     version: PLUGIN_VERSION,
   },
   rules: indexRulesByName([
+    noCaseSensitiveNameComparison,
     noCommentLossInFix,
+    noCommentShiftInReport,
     preferMessageArgs,
     preferReportIndex,
     requireTestPositions,
@@ -31,7 +35,9 @@ plugin.configs.recommended = createPluginConfig(plugin, {
   namespace: 'stylelint-plugin',
   name: 'recommended',
   rules: {
+    'stylelint-plugin/no-case-sensitive-name-comparison': 'error',
     'stylelint-plugin/no-comment-loss-in-fix': 'error',
+    'stylelint-plugin/no-comment-shift-in-report': 'error',
     'stylelint-plugin/prefer-message-args': 'error',
     'stylelint-plugin/prefer-report-index': 'warn',
   } satisfies Linter.RulesRecord,

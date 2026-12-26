@@ -1,0 +1,74 @@
+# stylelint-plugin/no-comment-shift-in-report
+
+📝 Disallow reported positions that are shifted by the comments before them.
+
+💼 This rule is enabled in the ✅ `recommended` config.
+
+<!-- end auto-generated rule header -->
+
+## Rule Details
+
+Reports a parser that receives the `value` of a declaration, the `params` of an at-rule or the `selector` of a rule
+when a position found in it is then passed to `report()` as `index`.
+
+The node must come from the callback of `walkDecls()`, `walkAtRules()` or `walkRules()`.
+A function is a parser when its name contains `parse` or `tokenize`, like `valueParser`.
+
+It is not reported when the raw text of the node is used:
+
+- by accessing it, for example with `decl.raws.value`
+- by passing the node to a function named `getDeclarationValue`, `getAtRuleParams` or `getRuleSelector`
+
+## Why?
+
+PostCSS strips comments from these three fields, but `index` counts from the start of the source of the node.
+Every position after a comment is too low by the length of that comment:
+
+```css
+a {
+  border: 1px /* c */ solid red;
+}
+/*                     ^^^ reported instead of `red` */
+```
+
+## Examples
+
+### ❌ Invalid
+
+```js
+root.walkDecls((decl) => {
+  valueParser(decl.value).walk((node) => {
+    const index = declarationValueIndex(decl) + node.sourceIndex;
+
+    report({ node: decl, index, endIndex: index + node.value.length /* … */ });
+  });
+});
+```
+
+### ✅ Valid
+
+```js
+root.walkDecls((decl) => {
+  valueParser(getDeclarationValue(decl)).walk((node) => {
+    const index = declarationValueIndex(decl) + node.sourceIndex;
+
+    report({ node: decl, index, endIndex: index + node.value.length /* … */ });
+  });
+});
+
+function getDeclarationValue(decl) {
+  const raw = decl.raws.value;
+
+  return raw?.value === decl.value ? raw.raw : decl.value;
+}
+```
+
+## Limitations
+
+- Positions found without a parser, for example with `decl.value.indexOf()`, are not checked.
+- A field which is passed to another function, and parsed there, is not checked.
+
+## Further Reading
+
+- [PostCSS: `Declaration#raws`](https://postcss.org/api/#declaration-raws)
+- [Stylelint: `stylelint.utils.report`](https://stylelint.io/developer-guide/plugins#stylelintutilsreport)

@@ -2,41 +2,15 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { findVariable, getConstantValue, getProperty, getStaticKey } from '../utils/ast.js';
+import { findVariable, getConstantValue, getProperty, getReadProperty } from '../utils/ast.js';
 import type { SourceCode } from '../utils/rule-types.js';
 import { getReportProblem } from '../utils/stylelint-report.js';
 
-/** Whether `node` is `target.prop`, or a variable destructured from it. */
+/** Whether `node` is `target.prop`, or a variable holding it. */
 function isPropOf(sourceCode: SourceCode, node: TSESTree.Node, target: string): boolean {
-  if (node.type === AST_NODE_TYPES.MemberExpression) {
-    return getStaticKey(node) === 'prop' && sourceCode.getText(node.object) === target;
-  }
+  const read = getReadProperty(sourceCode, node);
 
-  if (node.type !== AST_NODE_TYPES.Identifier) {
-    return false;
-  }
-
-  const variable = findVariable(sourceCode, node);
-  const value = getConstantValue(variable);
-
-  if (value) {
-    return isPropOf(sourceCode, value, target);
-  }
-
-  const definition = variable?.defs.at(0);
-
-  return (
-    definition?.type === 'Variable' &&
-    definition.node.id.type === AST_NODE_TYPES.ObjectPattern &&
-    definition.node.init !== null &&
-    sourceCode.getText(definition.node.init) === target &&
-    definition.node.id.properties.some(
-      (property) =>
-        property.type === AST_NODE_TYPES.Property &&
-        getStaticKey(property) === 'prop' &&
-        property.value === definition.name,
-    )
-  );
+  return read?.key === 'prop' && sourceCode.getText(read.object) === target;
 }
 
 /** `@name`, which can only be the start of an at-rule. */
