@@ -71,6 +71,7 @@ A file `tsconfig.json` does not include is a parsing error, and a dotfile needs 
 - Add or update specs to cover the new or modified behavior.
   The thresholds in `vitest.config.ts` are no-regression floors: add the missing specs, never lower a threshold.
 - Update the rule docs when a rule's behavior changes, then run `pnpm build:docs`.
+- Keep the README short: details belong in the rule docs.
 - Update this file when architecture, utilities, or conventions change.
 - Add a changeset for every user-facing change.
 
