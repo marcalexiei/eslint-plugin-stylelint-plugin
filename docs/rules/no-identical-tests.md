@@ -11,6 +11,9 @@
 Reports a case of `testRule()` that checks the same as an earlier one in the same `accept` or `reject` list.
 The format, the order of the properties and the `description` are ignored.
 
+This rule is inspired by [`no-identical-tests`](https://github.com/eslint-community/eslint-plugin-eslint-plugin/blob/main/docs/rules/no-identical-tests.md) of `eslint-plugin-eslint-plugin`,
+which does the same for the tests of ESLint rules.
+
 ## Why?
 
 A repeated case tests nothing new, and is often a copy that was meant to become a variant.
