@@ -1,0 +1,13 @@
+# eslint-plugin-stylelint-plugin
+
+## 0.2.0
+
+### ✨ Features
+
+- Add the `no-comment-loss-in-fix`, `prefer-message-args`, `prefer-report-index` and `require-test-positions` rules ([`c612b20`](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/commit/c612b20ff15272f210e67c8f7f7a0dc6a6a4d78d) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Add the `no-identical-tests` rule, which is not in the `recommended` config ([`5c11904`](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/commit/5c11904dc28c3cabeda110569f4c8d8a9c8abf62) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Add the `no-untrimmed-value-comparison` and `require-primary-option-array` rules ([`8830cf5`](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/commit/8830cf5fa529920da854e771437e5476dc09d58f) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Add the `no-case-sensitive-name-comparison` and `no-comment-shift-in-report` rules ([`3219c04`](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/commit/3219c042a880735b97256a9600c7395868db4984) by [@marcalexiei](https://github.com/marcalexiei))
