@@ -37,6 +37,7 @@ Find out more about [Oxlint's `jsPlugins`](https://oxc.rs/docs/guide/usage/linte
 | [no-case-sensitive-name-comparison](docs/rules/no-case-sensitive-name-comparison.md) | Disallow case-sensitive comparisons of property and at-rule names            | ✅  |     |     |
 | [no-comment-loss-in-fix](docs/rules/no-comment-loss-in-fix.md)                       | Disallow fixes that remove the comments inside values, params and selectors  | ✅  |     |     |
 | [no-comment-shift-in-report](docs/rules/no-comment-shift-in-report.md)               | Disallow reported positions that are shifted by the comments before them     | ✅  |     |     |
+| [no-identical-tests](docs/rules/no-identical-tests.md)                               | Disallow identical test cases in `testRule()`                                |     |     | 🔧  |
 | [prefer-message-args](docs/rules/prefer-message-args.md)                             | Require message arguments to be passed to `report()` as `messageArgs`        | ✅  |     | 🔧  |
 | [prefer-report-index](docs/rules/prefer-report-index.md)                             | Prefer `index` and `endIndex` over `word` in `report()` calls                |     | ✅  |     |
 | [require-test-positions](docs/rules/require-test-positions.md)                       | Require the start and end positions of the problems expected by `testRule()` |     |     |     |
@@ -77,7 +78,7 @@ Only [flat config](https://eslint.org/docs/latest/use/configure/configuration-fi
    eslintPluginStylelintPlugin.configs.recommended,
    ```
 
-3. Optionally, turn on `require-test-positions` for the tests
+3. Optionally, turn on `no-identical-tests` and `require-test-positions` for the tests
 
 Here's a minimal example:
 
@@ -88,7 +89,10 @@ import eslintPluginStylelintPlugin from 'eslint-plugin-stylelint-plugin';
 
 export default defineConfig(eslintPluginStylelintPlugin.configs.recommended, {
   files: ['**/*.test.js'],
-  rules: { 'stylelint-plugin/require-test-positions': 'error' },
+  rules: {
+    'stylelint-plugin/no-identical-tests': 'error',
+    'stylelint-plugin/require-test-positions': 'error',
+  },
 });
 ```
 

@@ -78,9 +78,12 @@ export interface Scope {
 }
 
 export interface SourceCode {
+  getAllComments: () => ReadonlyArray<TSESTree.Comment>;
   getLastToken: (node: TSESTree.Node) => TSESTree.Token | null;
   getScope: (node: TSESTree.Node) => Scope;
   getText: (node?: NodeOrToken) => string;
+  getTokenBefore: (nodeOrToken: NodeOrToken) => TSESTree.Token | null;
+  getTokens: (node: TSESTree.Node) => ReadonlyArray<TSESTree.Token>;
   getTokenAfter: (
     nodeOrToken: NodeOrToken,
     filter?: (token: TSESTree.Token) => boolean,

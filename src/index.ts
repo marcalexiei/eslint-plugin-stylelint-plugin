@@ -4,6 +4,7 @@ import { PLUGIN_NAME, PLUGIN_VERSION } from './meta.js';
 import { noCaseSensitiveNameComparison } from './rules/no-case-sensitive-name-comparison.js';
 import { noCommentLossInFix } from './rules/no-comment-loss-in-fix.js';
 import { noCommentShiftInReport } from './rules/no-comment-shift-in-report.js';
+import { noIdenticalTests } from './rules/no-identical-tests.js';
 import { preferMessageArgs } from './rules/prefer-message-args.js';
 import { preferReportIndex } from './rules/prefer-report-index.js';
 import { requireTestPositions } from './rules/require-test-positions.js';
@@ -19,6 +20,7 @@ const eslintPluginStylelintPlugin = {
     noCaseSensitiveNameComparison,
     noCommentLossInFix,
     noCommentShiftInReport,
+    noIdenticalTests,
     preferMessageArgs,
     preferReportIndex,
     requireTestPositions,

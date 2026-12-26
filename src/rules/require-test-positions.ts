@@ -2,15 +2,10 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { getCalleeName, getProperty } from '../utils/ast.js';
+import { getProperty } from '../utils/ast.js';
+import { getObjects, getTestSchema } from '../utils/stylelint-test.js';
 
 const POSITIONS = ['line', 'column', 'endLine', 'endColumn'];
-
-function getObjects(node: TSESTree.Node | undefined): Array<TSESTree.ObjectExpression> {
-  return node?.type === AST_NODE_TYPES.ArrayExpression
-    ? node.elements.filter((element) => element?.type === AST_NODE_TYPES.ObjectExpression)
-    : [];
-}
 
 export const requireTestPositions = createPluginRule({
   name: 'require-test-positions',
@@ -46,20 +41,15 @@ export const requireTestPositions = createPluginRule({
 
     return {
       CallExpression(node): void {
-        const schema = node.arguments.at(0);
+        const schema = getTestSchema(node);
 
-        if (
-          getCalleeName(node) !== 'testRule' ||
-          schema?.type !== AST_NODE_TYPES.ObjectExpression
-        ) {
+        if (!schema) {
           return;
         }
 
-        for (const testCase of getObjects(getProperty(schema, 'reject')?.value)) {
-          const warnings = getProperty(testCase, 'warnings');
-
-          if (warnings) {
-            for (const warning of getObjects(warnings.value)) {
+        for (const testCase of getObjects(schema, 'reject')) {
+          if (getProperty(testCase, 'warnings')) {
+            for (const warning of getObjects(testCase, 'warnings')) {
               check(warning);
             }
           } else {
