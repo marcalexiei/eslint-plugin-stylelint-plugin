@@ -3,8 +3,8 @@ import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
 import { findVariable, getStaticKey, isFunction } from '../utils/ast.js';
-import { STRIPPED_FIELDS, getAccesses, getWalkedField, usesRaws } from '../utils/postcss-node.js';
-import type { FunctionNode, ScopeVariable } from '../utils/rule-types.js';
+import { STRIPPED_FIELDS, getWalkedField, isDeclaration, usesRaws } from '../utils/postcss-node.js';
+import type { FunctionNode } from '../utils/rule-types.js';
 
 /** The function's own name, or the name of what it is assigned to. */
 function getFunctionName(node: FunctionNode): string | null {
@@ -29,14 +29,6 @@ function isInsideFix(node: TSESTree.Node): boolean {
   }
 
   return false;
-}
-
-/** `value` also exists on the nodes of value and selector parsers, but `prop` does not. */
-function isDeclaration(variable: ScopeVariable): boolean {
-  return (
-    /^decl/i.test(variable.name) ||
-    getAccesses(variable).some((access) => getStaticKey(access) === 'prop')
-  );
 }
 
 export const noCommentLossInFix = createPluginRule({

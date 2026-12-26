@@ -65,7 +65,7 @@ export function getWalkedField(sourceCode: SourceCode, variable: ScopeVariable):
   return null;
 }
 
-export function getAccesses(variable: ScopeVariable): Array<TSESTree.MemberExpression> {
+function getAccesses(variable: ScopeVariable): Array<TSESTree.MemberExpression> {
   return variable.references.flatMap((reference) => {
     const { parent } = reference.identifier;
 
@@ -103,5 +103,13 @@ export function usesRaws(variable: ScopeVariable, field: string): boolean {
         ? getStaticKey(parent) === field
         : parent.type === AST_NODE_TYPES.VariableDeclarator;
     })
+  );
+}
+
+/** `value` also exists on the nodes of value and selector parsers, but `prop` does not. */
+export function isDeclaration(variable: ScopeVariable): boolean {
+  return (
+    /^decl/i.test(variable.name) ||
+    getAccesses(variable).some((access) => getStaticKey(access) === 'prop')
   );
 }

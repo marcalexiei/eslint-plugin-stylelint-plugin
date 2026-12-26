@@ -5,8 +5,10 @@ import { noCaseSensitiveNameComparison } from './rules/no-case-sensitive-name-co
 import { noCommentLossInFix } from './rules/no-comment-loss-in-fix.js';
 import { noCommentShiftInReport } from './rules/no-comment-shift-in-report.js';
 import { noIdenticalTests } from './rules/no-identical-tests.js';
+import { noUntrimmedValueComparison } from './rules/no-untrimmed-value-comparison.js';
 import { preferMessageArgs } from './rules/prefer-message-args.js';
 import { preferReportIndex } from './rules/prefer-report-index.js';
+import { requirePrimaryOptionArray } from './rules/require-primary-option-array.js';
 import { requireTestPositions } from './rules/require-test-positions.js';
 import { createPluginConfig, indexRulesByName } from './utils/create-plugin-config.js';
 import type { CompatibleConfig, CompatiblePlugin } from './utils/create-plugin-config.js';
@@ -21,8 +23,10 @@ const eslintPluginStylelintPlugin = {
     noCommentLossInFix,
     noCommentShiftInReport,
     noIdenticalTests,
+    noUntrimmedValueComparison,
     preferMessageArgs,
     preferReportIndex,
+    requirePrimaryOptionArray,
     requireTestPositions,
   ]) as unknown as Record<string, Rule.RuleModule>,
 } satisfies ESLint.Plugin as CompatiblePlugin;
@@ -40,8 +44,10 @@ plugin.configs.recommended = createPluginConfig(plugin, {
     'stylelint-plugin/no-case-sensitive-name-comparison': 'error',
     'stylelint-plugin/no-comment-loss-in-fix': 'error',
     'stylelint-plugin/no-comment-shift-in-report': 'error',
+    'stylelint-plugin/no-untrimmed-value-comparison': 'error',
     'stylelint-plugin/prefer-message-args': 'error',
     'stylelint-plugin/prefer-report-index': 'warn',
+    'stylelint-plugin/require-primary-option-array': 'error',
   } satisfies Linter.RulesRecord,
 }) satisfies Linter.Config;
 
