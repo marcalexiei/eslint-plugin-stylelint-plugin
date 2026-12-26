@@ -1,85 +1,73 @@
-import type { Rule, Scope, SourceCode } from 'eslint';
-import type {
-  ArrowFunctionExpression,
-  CallExpression,
-  Expression,
-  FunctionDeclaration,
-  FunctionExpression,
-  Identifier,
-  MemberExpression,
-  Node,
-  ObjectExpression,
-  Property,
-} from 'estree';
+import { AST_NODE_TYPES } from '@typescript-eslint/types';
+import type { TSESTree } from '@typescript-eslint/types';
 
-export type FunctionNode = ArrowFunctionExpression | FunctionDeclaration | FunctionExpression;
+import type { FunctionNode, Scope, ScopeVariable, SourceCode } from './rule-types.js';
 
-export function getParent(node: Node): Node | null {
-  return (node as Partial<Rule.NodeParentExtension>).parent ?? null;
-}
-
-export function isFunction(node: Node | null | undefined): node is FunctionNode {
+export function isFunction(node: TSESTree.Node): node is FunctionNode {
   return (
-    node?.type === 'ArrowFunctionExpression' ||
-    node?.type === 'FunctionDeclaration' ||
-    node?.type === 'FunctionExpression'
+    node.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+    node.type === AST_NODE_TYPES.FunctionDeclaration ||
+    node.type === AST_NODE_TYPES.FunctionExpression
   );
 }
 
-export function getStaticKey(node: MemberExpression | Property): string | null {
-  const key = node.type === 'Property' ? node.key : node.property;
+export function getStaticKey(node: TSESTree.MemberExpression | TSESTree.Property): string | null {
+  const key = node.type === AST_NODE_TYPES.Property ? node.key : node.property;
 
-  if (!node.computed && key.type === 'Identifier') {
+  if (!node.computed && key.type === AST_NODE_TYPES.Identifier) {
     return key.name;
   }
 
-  return key.type === 'Literal' && typeof key.value === 'string' ? key.value : null;
+  return key.type === AST_NODE_TYPES.Literal && typeof key.value === 'string' ? key.value : null;
 }
 
-export function getProperty(node: ObjectExpression, name: string): Property | null {
+export function getProperty(
+  node: TSESTree.ObjectExpression,
+  name: string,
+): TSESTree.Property | null {
   return (
     node.properties.find(
-      (property): property is Property =>
-        property.type === 'Property' && getStaticKey(property) === name,
+      (property): property is Exclude<TSESTree.ObjectLiteralElement, TSESTree.SpreadElement> =>
+        property.type === AST_NODE_TYPES.Property && getStaticKey(property) === name,
     ) ?? null
   );
 }
 
 /** `foo()` and `bar.foo()` are both named `foo`. */
-export function getCalleeName(node: CallExpression): string | null {
-  const { callee } = node;
-
-  if (callee.type === 'Identifier') {
+export function getCalleeName({ callee }: TSESTree.CallExpression): string | null {
+  if (callee.type === AST_NODE_TYPES.Identifier) {
     return callee.name;
   }
 
-  return callee.type === 'MemberExpression' ? getStaticKey(callee) : null;
+  return callee.type === AST_NODE_TYPES.MemberExpression ? getStaticKey(callee) : null;
 }
 
-export function findVariable(sourceCode: SourceCode, node: Identifier): Scope.Variable | null {
-  let scope: Scope.Scope | null = sourceCode.getScope(node);
-
-  while (scope) {
+export function findVariable(
+  sourceCode: SourceCode,
+  node: TSESTree.Identifier,
+): ScopeVariable | null {
+  for (let scope: Scope | null = sourceCode.getScope(node); scope; scope = scope.upper) {
     const variable = scope.set.get(node.name);
 
     if (variable) {
       return variable;
     }
-
-    scope = scope.upper;
   }
 
   return null;
 }
 
 /** The value of a variable which is only assigned where it is declared. */
-export function getConstantValue(variable: Scope.Variable | null): Expression | null {
-  const [definition, ...others] = variable?.defs ?? [];
+export function getConstantValue(variable: ScopeVariable | null): TSESTree.Expression | null {
+  if (variable?.defs.length !== 1) {
+    return null;
+  }
 
-  return definition?.type !== 'Variable' ||
-    others.length > 0 ||
-    definition.node.id.type !== 'Identifier' ||
-    variable?.references.some((reference) => reference.isWrite() && !reference.init)
+  const [definition] = variable.defs;
+
+  return definition.type !== 'Variable' ||
+    definition.node.id.type !== AST_NODE_TYPES.Identifier ||
+    variable.references.some((reference) => reference.isWrite() && !reference.init)
     ? null
-    : (definition.node.init ?? null);
+    : definition.node.init;
 }

@@ -6,12 +6,21 @@
 
 <!-- end auto-generated rule header -->
 
+## Rule Details
+
+Reports the `word` of a `report()` call.
+
+Two words are allowed, because the node always starts with them:
+the `prop` of the reported declaration, and the name of an at-rule after `@`.
+
+## Why?
+
 `word` reports its **first** occurrence in the text of the node, wherever that is.
 In `@mixin mix() {}`, the word `mix` is found inside `@mixin`.
 
-## Rule Details
+## Examples
 
-Examples of **incorrect** code for this rule:
+### ❌ Invalid
 
 ```js
 stylelint.utils.report({
@@ -23,7 +32,7 @@ stylelint.utils.report({
 });
 ```
 
-Examples of **correct** code for this rule:
+### ✅ Valid
 
 ```js
 const index = declarationValueIndex(decl) + functionNode.sourceIndex;
@@ -38,8 +47,6 @@ stylelint.utils.report({
 });
 ```
 
-Two words are allowed, because the node always starts with them:
-
 ```js
 stylelint.utils.report({ node: decl, word: decl.prop /* … */ });
 stylelint.utils.report({ node: atRule, word: `@${atRule.name}` /* … */ });
@@ -49,3 +56,7 @@ stylelint.utils.report({ node: atRule, word: `@${atRule.name}` /* … */ });
 
 Other words can be safe too, for example the whole selector of a rule.
 The `recommended` config reports this rule as a warning for that reason.
+
+## Further Reading
+
+- [Stylelint: `stylelint.utils.report`](https://stylelint.io/developer-guide/plugins#stylelintutilsreport)

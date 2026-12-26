@@ -1,34 +1,27 @@
 # eslint-plugin-stylelint-plugin
 
-ESLint plugin for writing [Stylelint](https://stylelint.io) rules: it finds mistakes in the source of a rule, and in its tests.
+[![CI Status][CIBadge]][CIURL]
+[![Code style: prettier][CodeStyleBadge]][CodeStyleURL]
+[![Lint: eslint][lintBadge]][lintURL]
+[![Open on npmx][npmVersionBadge]][npmVersionURL]
+[![Open issue tracker][issuesBadge]][issuesURL]
 
-It does not lint CSS, and it does not run Stylelint.
+[CIBadge]: https://img.shields.io/github/actions/workflow/status/marcalexiei/eslint-plugin-stylelint-plugin/ci.yml?style=for-the-badge&logo=github&event=push&label=CI
+[CIURL]: https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/actions/workflows/ci.yml
+[CodeStyleBadge]: https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=for-the-badge&logo=prettier
+[CodeStyleURL]: https://prettier.io
+[npmVersionBadge]: https://img.shields.io/npm/v/eslint-plugin-stylelint-plugin.svg?style=for-the-badge&logo=npm
+[npmVersionURL]: https://npmx.dev/package/eslint-plugin-stylelint-plugin
+[lintBadge]: https://img.shields.io/badge/lint-eslint-3A33D1?logo=eslint&style=for-the-badge
+[lintURL]: https://eslint.org
+[issuesBadge]: https://img.shields.io/github/issues/marcalexiei/eslint-plugin-stylelint-plugin.svg?style=for-the-badge
+[issuesURL]: https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/issues
 
-## Installation
+[ESLint](https://eslint.org) plugin that adds custom linting rules to enforce best practices when writing [Stylelint](https://stylelint.io) rules.\
+It finds mistakes in the source of a rule and in its tests. It does not lint CSS, and it does not run Stylelint.
 
-```shell
-npm install --save-dev eslint eslint-plugin-stylelint-plugin
-```
-
-## Usage
-
-```js
-// eslint.config.js
-import { defineConfig } from 'eslint/config';
-import stylelintPlugin from 'eslint-plugin-stylelint-plugin';
-
-export default defineConfig(
-  {
-    files: ['src/rules/**/*.js'],
-    extends: [stylelintPlugin.configs.recommended],
-  },
-  {
-    files: ['**/*.test.js'],
-    plugins: { 'stylelint-plugin': stylelintPlugin },
-    rules: { 'stylelint-plugin/require-test-positions': 'error' },
-  },
-);
-```
+It can also work with [Oxlint](https://oxc.rs/docs/guide/usage/linter.html)!\
+Find out more about [Oxlint's `jsPlugins`](https://oxc.rs/docs/guide/usage/linter/js-plugins.html).
 
 ## Rules
 
@@ -47,3 +40,112 @@ export default defineConfig(
 | [require-test-positions](docs/rules/require-test-positions.md) | Require the start and end positions of the problems expected by `testRule()` |     |     |     |
 
 <!-- end auto-generated rules list -->
+
+## Installation
+
+### ESLint
+
+Install `eslint` and `eslint-plugin-stylelint-plugin` using your preferred package manager:
+
+```shell
+npm i --save-dev eslint eslint-plugin-stylelint-plugin
+```
+
+```shell
+yarn add --dev eslint eslint-plugin-stylelint-plugin
+```
+
+```shell
+pnpm add --save-dev eslint eslint-plugin-stylelint-plugin
+```
+
+#### ESLint Configuration
+
+Only [flat config](https://eslint.org/docs/latest/use/configure/configuration-files) is supported.
+
+1. Import the plugin
+
+   ```ts
+   import eslintPluginStylelintPlugin from 'eslint-plugin-stylelint-plugin';
+   ```
+
+2. Add `recommended` config to your ESLint setup
+
+   ```ts
+   eslintPluginStylelintPlugin.configs.recommended,
+   ```
+
+3. Optionally, turn on `require-test-positions` for the tests
+
+Here's a minimal example:
+
+```ts
+// eslint.config.js
+import { defineConfig } from 'eslint/config';
+import eslintPluginStylelintPlugin from 'eslint-plugin-stylelint-plugin';
+
+export default defineConfig(eslintPluginStylelintPlugin.configs.recommended, {
+  files: ['**/*.test.js'],
+  rules: { 'stylelint-plugin/require-test-positions': 'error' },
+});
+```
+
+### Oxlint
+
+Install `oxlint` and `eslint-plugin-stylelint-plugin` using your preferred package manager:
+
+```shell
+npm i --save-dev oxlint eslint-plugin-stylelint-plugin
+```
+
+```shell
+yarn add --dev oxlint eslint-plugin-stylelint-plugin
+```
+
+```shell
+pnpm add --save-dev oxlint eslint-plugin-stylelint-plugin
+```
+
+#### Oxlint Configuration
+
+1. Import the plugin
+
+   ```ts
+   import eslintPluginStylelintPlugin from 'eslint-plugin-stylelint-plugin';
+   ```
+
+2. Add `eslint-plugin-stylelint-plugin` to the `jsPlugins` key
+
+   ```ts
+   {
+     jsPlugins: ['eslint-plugin-stylelint-plugin'],
+     // ...
+   }
+   ```
+
+3. Add `eslintPluginStylelintPlugin.configs.recommended.rules` to your Oxlint config.\
+   Alternatively you can specify the rules manually
+
+Here's a minimal example:
+
+```ts
+// oxlint.config.ts
+import eslintPluginStylelintPlugin from 'eslint-plugin-stylelint-plugin';
+import { defineConfig } from 'oxlint';
+
+export default defineConfig({
+  jsPlugins: ['eslint-plugin-stylelint-plugin'],
+  rules: {
+    ...eslintPluginStylelintPlugin.configs.recommended.rules,
+  },
+});
+```
+
+## Peer dependencies
+
+`eslint`, `oxlint` and `stylelint` are all optional peer dependencies.
+A project runs one of the two linters, so the plugin cannot require either;
+and the plugin analyzes Stylelint rules without importing Stylelint at runtime.
+
+The `stylelint` range covers the versions whose `report()` API the rules rely on:
+16.8.2 is the first one that recommends the `fix` callback.

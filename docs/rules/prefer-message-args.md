@@ -8,6 +8,16 @@
 
 <!-- end auto-generated rule header -->
 
+## Rule Details
+
+Reports a `report()` call whose `message` is already built from arguments,
+directly, in the branch of a condition or in a variable.
+
+An object is recognized as messages when it is created by `ruleMessages()`, or when its name ends with `messages`.
+A message called without arguments is ignored, since there is nothing to pass on.
+
+## Why?
+
 Stylelint users can replace the message or the severity of a problem with a function.
 That function receives `messageArgs`: when the message is already built, it receives nothing.
 
@@ -23,9 +33,9 @@ export default {
 };
 ```
 
-## Rule Details
+## Examples
 
-Examples of **incorrect** code for this rule:
+### ❌ Invalid
 
 ```js
 stylelint.utils.report({
@@ -36,7 +46,7 @@ stylelint.utils.report({
 });
 ```
 
-Examples of **correct** code for this rule:
+### ✅ Valid
 
 ```js
 stylelint.utils.report({
@@ -48,6 +58,11 @@ stylelint.utils.report({
 });
 ```
 
-A message built in a variable or in a condition is reported, but not fixed.
+## Autofix Behavior
 
-An object is recognized as messages when it is created by `ruleMessages()`, or when its name ends with `messages`.
+Only a message built inside the `report()` call is fixed.
+One built in a condition or in a variable is reported without a fix, and so is a call that already has `messageArgs`.
+
+## Further Reading
+
+- [Stylelint: `message`](https://stylelint.io/user-guide/configure#message)

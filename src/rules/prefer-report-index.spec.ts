@@ -1,11 +1,11 @@
+import { RuleTester } from '@typescript-eslint/rule-tester';
 import dedent from 'dedent';
-import { RuleTester } from 'eslint';
 
 import { preferReportIndex } from './prefer-report-index.js';
 
 const ruleTester = new RuleTester();
 
-ruleTester.run('prefer-report-index', preferReportIndex, {
+ruleTester.run(preferReportIndex.name, preferReportIndex, {
   valid: [
     {
       name: '`index` and `endIndex`',

@@ -1,14 +1,34 @@
 {
+  // a dotfile needs an explicit entry
+  "include": ["**/*", ".eslint-doc-generatorrc.ts"],
+  "exclude": ["dist/**", "coverage/**"],
   "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "target": "ES2022",
-    "verbatimModuleSyntax": true,
+    // https://www.typescriptlang.org/tsconfig/
+
+    // Type Checking
     "strict": true,
+    "noImplicitAny": true,
     "noImplicitReturns": true,
-    "noUncheckedIndexedAccess": true,
+    "noImplicitThis": true,
+    "noImplicitOverride": true,
     "allowUnreachableCode": false,
-    "skipLibCheck": true,
-    "types": ["node"]
+
+    // Modules
+    "module": "NodeNext",
+    "target": "ES6",
+    "types": ["node"],
+
+    // Emit
+    "noEmit": true,
+    "removeComments": true,
+
+    // Language and Environment
+    "moduleResolution": "NodeNext",
+    "lib": ["es2024", "ESNext.Array", "ESNext.Collection", "ESNext.Iterator", "ESNext.Promise"],
+
+    // Interop Constraints
+    "verbatimModuleSyntax": true,
+
+    "skipLibCheck": true
   }
 }

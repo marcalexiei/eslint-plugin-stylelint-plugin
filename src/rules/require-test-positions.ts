@@ -1,35 +1,35 @@
-import type { Rule } from 'eslint';
-import type { Node, ObjectExpression } from 'estree';
+import { AST_NODE_TYPES } from '@typescript-eslint/types';
+import type { TSESTree } from '@typescript-eslint/types';
 
-import { getRuleURL } from '../meta.js';
+import { createPluginRule } from '../meta.js';
 import { getCalleeName, getProperty } from '../utils/ast.js';
 
 const POSITIONS = ['line', 'column', 'endLine', 'endColumn'];
 
-function getObjects(node: Node | undefined): Array<ObjectExpression> {
-  return node?.type === 'ArrayExpression'
-    ? node.elements.filter((element) => element?.type === 'ObjectExpression')
+function getObjects(node: TSESTree.Node | undefined): Array<TSESTree.ObjectExpression> {
+  return node?.type === AST_NODE_TYPES.ArrayExpression
+    ? node.elements.filter((element) => element?.type === AST_NODE_TYPES.ObjectExpression)
     : [];
 }
 
-export const requireTestPositions: Rule.RuleModule = {
+export const requireTestPositions = createPluginRule({
+  name: 'require-test-positions',
   meta: {
     type: 'suggestion',
     docs: {
       description: 'Require the start and end positions of the problems expected by `testRule()`',
-      recommended: false,
-      url: getRuleURL('require-test-positions'),
     },
     schema: [],
     messages: {
       missingPositions: 'Missing {{positions}}: a wrong range would go unnoticed.',
     },
   },
+  defaultOptions: [],
 
   create(context) {
-    function check(node: ObjectExpression): void {
+    function check(node: TSESTree.ObjectExpression): void {
       // Any position could come from the spread object
-      if (node.properties.some(({ type }) => type === 'SpreadElement')) {
+      if (node.properties.some(({ type }) => type === AST_NODE_TYPES.SpreadElement)) {
         return;
       }
 
@@ -46,9 +46,12 @@ export const requireTestPositions: Rule.RuleModule = {
 
     return {
       CallExpression(node): void {
-        const [schema] = node.arguments;
+        const schema = node.arguments.at(0);
 
-        if (getCalleeName(node) !== 'testRule' || schema?.type !== 'ObjectExpression') {
+        if (
+          getCalleeName(node) !== 'testRule' ||
+          schema?.type !== AST_NODE_TYPES.ObjectExpression
+        ) {
           return;
         }
 
@@ -66,4 +69,4 @@ export const requireTestPositions: Rule.RuleModule = {
       },
     };
   },
-};
+});

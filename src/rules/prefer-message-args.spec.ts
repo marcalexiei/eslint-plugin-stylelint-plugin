@@ -1,12 +1,11 @@
-import typescriptEslintParser from '@typescript-eslint/parser';
+import { RuleTester } from '@typescript-eslint/rule-tester';
 import dedent from 'dedent';
-import { RuleTester } from 'eslint';
 
 import { preferMessageArgs } from './prefer-message-args.js';
 
 const ruleTester = new RuleTester();
 
-ruleTester.run('prefer-message-args', preferMessageArgs, {
+ruleTester.run(preferMessageArgs.name, preferMessageArgs, {
   valid: [
     {
       name: 'message function with `messageArgs`',
@@ -19,6 +18,14 @@ ruleTester.run('prefer-message-args', preferMessageArgs, {
     {
       name: 'call unrelated to `ruleMessages()`',
       code: 'utils.report({ message: format.text(name), node, result, ruleName });',
+    },
+    {
+      name: 'messages returned by a function',
+      code: 'utils.report({ message: getMessages().rejected(name), node, result, ruleName });',
+    },
+    {
+      name: 'message which is not declared in the file',
+      code: 'utils.report({ message: MESSAGE, node, result, ruleName });',
     },
     {
       name: '`report()` of an ESLint rule',
@@ -72,6 +79,13 @@ ruleTester.run('prefer-message-args', preferMessageArgs, {
       errors: [{ messageId: 'preferMessageArgs' }],
     },
     {
+      name: 'quoted keys',
+      code: 'utils.report({ "message": messages.rejected(name), node, result, "ruleName": ruleName });',
+      output:
+        'utils.report({ "message": messages.rejected, messageArgs: [name], node, result, "ruleName": ruleName });',
+      errors: [{ messageId: 'preferMessageArgs' }],
+    },
+    {
       name: 'message picked by a computed key',
       code: 'utils.report({ message: messages[isNever() ? "rejected" : "expected"](name), node, result, ruleName });',
       output:
@@ -122,7 +136,6 @@ ruleTester.run('prefer-message-args', preferMessageArgs, {
       output:
         'utils.report({ message: messages.rejected, messageArgs: [name!], node, result, ruleName });',
       errors: [{ messageId: 'preferMessageArgs' }],
-      languageOptions: { parser: typescriptEslintParser },
     },
   ],
 });

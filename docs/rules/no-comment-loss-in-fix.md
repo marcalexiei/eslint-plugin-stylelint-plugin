@@ -6,8 +6,21 @@
 
 <!-- end auto-generated rule header -->
 
-PostCSS strips comments from the `value` of declarations, the `params` of at-rules and the `selector` of rules.
-The original text is kept in `raws`, and ignored once the field changes. A fix based on the field removes the comments:
+## Rule Details
+
+Reports an assignment to the `value` of a declaration, the `params` of an at-rule or the `selector` of a rule
+when the raw text of that node is not used.
+
+An assignment is checked in the callback of `walkDecls()`, `walkAtRules()` or `walkRules()`, and in functions whose name starts with `fix`.
+The raw text counts as used when:
+
+- it is accessed, for example with `decl.raws.value`
+- the node is passed to a function named `getDeclarationValue`, `getAtRuleParams` or `getRuleSelector`
+
+## Why?
+
+PostCSS strips comments from these three fields.
+The original text is kept in `raws`, and ignored once the field changes, so a fix based on the field removes the comments:
 
 <!-- prettier-ignore -->
 ```scss
@@ -16,9 +29,9 @@ The original text is kept in `raws`, and ignored once the field changes. A fix b
 @mixin foo($a , $b) {}
 ```
 
-## Rule Details
+## Examples
 
-Examples of **incorrect** code for this rule:
+### ❌ Invalid
 
 ```js
 root.walkDecls((decl) => {
@@ -28,7 +41,7 @@ root.walkDecls((decl) => {
 });
 ```
 
-Examples of **correct** code for this rule:
+### ✅ Valid
 
 ```js
 root.walkDecls((decl) => {
@@ -48,13 +61,11 @@ function getDeclarationValue(decl) {
 > Here `decl.value` contains the comments after the fix, and rules that run later will read them.
 > Stylelint's own rules avoid that with a setter, which updates `decl.value` without comments and `decl.raws.value.raw` with them.
 
-## How It Works
+## Limitations
 
-An assignment is reported in the callback of `walkDecls()`, `walkAtRules()` or `walkRules()`, and in functions whose name starts with `fix`.
+- Replacing a whole node, for example with `atRule.replaceWith()`, is not checked.
+- Raw text read by a helper with another name is not recognized, and the assignment is reported.
 
-It is not reported when the raw text of the node is used:
+## Further Reading
 
-- by accessing it, for example with `decl.raws.value`
-- by passing the node to a function named `getDeclarationValue`, `getAtRuleParams` or `getRuleSelector`
-
-Replacing a whole node, for example with `atRule.replaceWith()`, is not checked.
+- [PostCSS: `Declaration#raws`](https://postcss.org/api/#declaration-raws)

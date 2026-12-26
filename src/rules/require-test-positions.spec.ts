@@ -1,11 +1,11 @@
+import { RuleTester } from '@typescript-eslint/rule-tester';
 import dedent from 'dedent';
-import { RuleTester } from 'eslint';
 
 import { requireTestPositions } from './require-test-positions.js';
 
 const ruleTester = new RuleTester();
 
-ruleTester.run('require-test-positions', requireTestPositions, {
+ruleTester.run(requireTestPositions.name, requireTestPositions, {
   valid: [
     {
       name: 'all positions',
@@ -40,8 +40,8 @@ ruleTester.run('require-test-positions', requireTestPositions, {
       code: 'testRule({ reject: [{ code: "a" }] });',
       errors: [
         {
-          message:
-            'Missing `line`, `column`, `endLine`, `endColumn`: a wrong range would go unnoticed.',
+          messageId: 'missingPositions',
+          data: { positions: '`line`, `column`, `endLine`, `endColumn`' },
           column: 21,
         },
       ],

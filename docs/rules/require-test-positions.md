@@ -4,11 +4,21 @@
 
 <!-- end auto-generated rule header -->
 
-`testRule()` only checks the positions that a test case contains. A rule that highlights the wrong text passes its tests when they are missing.
-
 ## Rule Details
 
-Examples of **incorrect** code for this rule:
+Reports a `reject` case of `testRule()` without `line`, `column`, `endLine` or `endColumn`.
+When a case has `warnings`, each of them is checked instead.
+
+A case with a spread is ignored, since any position could come from it.
+
+## Why?
+
+`testRule()` only checks the positions that a test case contains.
+A rule that highlights the wrong text passes its tests when they are missing.
+
+## Examples
+
+### ❌ Invalid
 
 ```js
 testRule({
@@ -25,7 +35,7 @@ testRule({
 });
 ```
 
-Examples of **correct** code for this rule:
+### ✅ Valid
 
 ```js
 testRule({
@@ -44,8 +54,10 @@ testRule({
 });
 ```
 
-Each item of `warnings` is checked when a test case has them.
-
 ## When Not To Use It
 
 This rule is not in the `recommended` config, since it reports most test cases of a plugin that never checked the end positions.
+
+## Further Reading
+
+- [`jest-preset-stylelint`](https://github.com/stylelint/jest-preset-stylelint)

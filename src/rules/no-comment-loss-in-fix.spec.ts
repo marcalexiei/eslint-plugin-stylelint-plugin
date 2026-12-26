@@ -1,11 +1,11 @@
+import { RuleTester } from '@typescript-eslint/rule-tester';
 import dedent from 'dedent';
-import { RuleTester } from 'eslint';
 
 import { noCommentLossInFix } from './no-comment-loss-in-fix.js';
 
 const ruleTester = new RuleTester();
 
-ruleTester.run('no-comment-loss-in-fix', noCommentLossInFix, {
+ruleTester.run(noCommentLossInFix.name, noCommentLossInFix, {
   valid: [
     {
       name: 'setter which handles the raw value',
@@ -89,6 +89,14 @@ ruleTester.run('no-comment-loss-in-fix', noCommentLossInFix, {
       code: 'function build(options) { options.params = []; options.value = 1; }',
     },
     {
+      name: 'second parameter of a callback',
+      code: 'root.walkDecls((decl, index) => { index.value = 1; });',
+    },
+    {
+      name: 'callback of an unknown method',
+      code: 'root[method]((node) => { node.value = "a"; }); pick()((node) => { node.value = "a"; });',
+    },
+    {
       name: 'variable which is not a node',
       code: 'const fix = () => { let value; value = 1; };',
     },
@@ -152,6 +160,15 @@ ruleTester.run('no-comment-loss-in-fix', noCommentLossInFix, {
             ruleNode.raws.semicolon = true;
           };
         }
+      `,
+      errors: [{ messageId: 'commentLoss' }],
+    },
+    {
+      name: 'node in a variable, passed to an unknown function',
+      code: dedent`
+        const decl = rule.first;
+        pick()(decl);
+        const fix = () => { decl.value = 'a'; };
       `,
       errors: [{ messageId: 'commentLoss' }],
     },

@@ -1,73 +1,75 @@
 {
   "name": "eslint-plugin-stylelint-plugin",
   "version": "0.0.0",
+  "description": "ESLint plugin that adds custom linting rules to enforce best practices when writing Stylelint rules",
+  "keywords": [
+    "eslint",
+    "eslint-plugin",
+    "eslintplugin",
+    "oxlint",
+    "stylelint"
+  ],
+  "homepage": "https://github.com/marcalexiei/eslint-plugin-stylelint-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/issues"
+  },
+  "license": "MIT",
+  "author": "Marco Pasqualetti @marcalexiei",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marcalexiei/eslint-plugin-stylelint-plugin"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
-  "description": "ESLint plugin for writing Stylelint rules",
-  "engines": {
-    "node": "^20.19.0 || ^22.13.0 || >=24"
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "access": "public"
   },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    }
-  },
-  "homepage": "https://github.com/marcalexiei/eslint-plugin-stylelint-plugin",
-  "bugs": {
-    "url": "https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/issues"
-  },
-  "keywords": [
-    "eslint",
-    "eslintplugin",
-    "eslint-plugin",
-    "stylelint"
-  ],
-  "files": [
-    "dist"
-  ],
-  "author": "Marco Pasqualetti @marcalexiei",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/marcalexiei/eslint-plugin-stylelint-plugin.git"
-  },
-  "zshy": {
-    "cjs": false,
-    "noEdit": true,
-    "exports": "./src/index.ts"
-  },
   "scripts": {
-    "build": "zshy",
+    "build": "tsdown",
     "build:docs": "pnpm run build && eslint-doc-generator",
-    "typecheck": "tsc --noEmit",
-    "lint": "pnpm run lint:js && pnpm run lint:docs",
+    "typecheck": "tsc",
+    "lint": "pnpm run lint:js && pnpm run lint:docs && pnpm run lint:knip",
     "lint:js": "eslint .",
     "lint:js:fix": "eslint . --fix",
     "lint:docs": "eslint-doc-generator --check",
+    "lint:knip": "knip",
+    "lint:changesets": "changesets-changelog-github-conventional check",
+    "lint:publish": "attw --pack . --profile esm-only",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
-    "test": "vitest",
-    "validate": "pnpm run format && pnpm run build && pnpm run lint && pnpm run typecheck && pnpm run test --run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "release": "pnpm run build && changeset publish",
+    "release:version": "changeset version && changesets-changelog-github-conventional format",
+    "validate": "pnpm run format && pnpm run lint:changesets && pnpm run build && pnpm run lint && pnpm run lint:publish && pnpm run test && pnpm run typecheck",
+    "prepare": "lefthook install"
   },
-  "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a",
   "prettier": "@marcalexiei/prettier-config",
   "dependencies": {
-    "@types/estree": "^1.0.8"
-  },
-  "peerDependencies": {
-    "eslint": "^9 || ^10"
+    "@typescript-eslint/types": "^8.70.0"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@changesets/cli": "3.1.0",
     "@marcalexiei/eslint-config": "9.1.0",
     "@marcalexiei/prettier-config": "2.0.0",
     "@types/node": "26.6.11",
-    "@typescript-eslint/parser": "8.77.0",
+    "@typescript-eslint/rule-tester": "8.77.0",
+    "@typescript/native": "npm:typescript@7.1.2",
+    "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
+    "changesets-changelog-github-conventional": "0.2.0",
     "dedent": "1.7.2",
     "eslint": "10.16.0",
     "eslint-doc-generator": "3.7.1",
@@ -76,10 +78,32 @@
     "eslint-plugin-import-x": "4.20.3",
     "eslint-plugin-n": "18.6.0",
     "eslint-plugin-unicorn": "81.0.2",
+    "knip": "6.50.0",
+    "lefthook": "2.2.4",
     "prettier": "3.10.1",
-    "typescript": "6.0.3",
+    "tsdown": "0.23.7",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2",
-    "zshy": "0.8.0"
-  }
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "eslint": "^9 || ^10",
+    "oxlint": "^1.59.0",
+    "stylelint": "^16.8.2 || ^17 || ^18"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    },
+    "oxlint": {
+      "optional": true
+    },
+    "stylelint": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": "^20.19 || ^22.12 || >=24"
+  },
+  "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a"
 }

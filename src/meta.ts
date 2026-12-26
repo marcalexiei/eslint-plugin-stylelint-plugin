@@ -1,15 +1,24 @@
 import { readFileSync } from 'node:fs';
 
-const packageJSON = JSON.parse(
+import type { RuleModule } from './utils/rule-types.js';
+
+const { name, version, repository } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-) as { name: string; version: string; homepage: string };
+) as { name: string; version: string; repository: { url: string } };
 
-export const {
-  name: PLUGIN_NAME,
-  version: PLUGIN_VERSION,
-  homepage: PLUGIN_HOMEPAGE,
-} = packageJSON;
+export const PLUGIN_NAME = name;
+export const PLUGIN_VERSION = version;
 
-export function getRuleURL(ruleID: string): string {
-  return `${PLUGIN_HOMEPAGE}/blob/main/docs/rules/${ruleID}.md`;
+export function getRuleURL(ruleName: string): string {
+  return `${repository.url}/blob/HEAD/docs/rules/${ruleName}.md`;
+}
+
+/** Adds the docs URL to a rule, and infers its message ids. */
+export function createPluginRule<TMessageIds extends string>(
+  rule: Readonly<RuleModule<TMessageIds>>,
+): RuleModule<TMessageIds> {
+  return {
+    ...rule,
+    meta: { ...rule.meta, docs: { ...rule.meta.docs, url: getRuleURL(rule.name) } },
+  };
 }

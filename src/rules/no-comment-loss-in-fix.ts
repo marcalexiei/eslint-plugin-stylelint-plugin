@@ -1,9 +1,9 @@
-import type { Rule, Scope, SourceCode } from 'eslint';
-import type { Expression, Identifier, MemberExpression, Node } from 'estree';
+import { AST_NODE_TYPES } from '@typescript-eslint/types';
+import type { TSESTree } from '@typescript-eslint/types';
 
-import { getRuleURL } from '../meta.js';
-import { findVariable, getCalleeName, getParent, getStaticKey, isFunction } from '../utils/ast.js';
-import type { FunctionNode } from '../utils/ast.js';
+import { createPluginRule } from '../meta.js';
+import { findVariable, getCalleeName, getStaticKey, isFunction } from '../utils/ast.js';
+import type { FunctionNode, ScopeVariable, SourceCode } from '../utils/rule-types.js';
 
 /** The field PostCSS strips comments from, by the method that walks its node. */
 const FIELD_BY_WALKER = new Map([
@@ -19,21 +19,21 @@ const RAW_GETTER = /^get(?:AtRuleParams|DeclarationValue|RuleSelector)$/;
 
 /** The function's own name, or the name of what it is assigned to. */
 function getFunctionName(node: FunctionNode): string | null {
-  if (node.type !== 'ArrowFunctionExpression' && node.id) {
+  if (node.type !== AST_NODE_TYPES.ArrowFunctionExpression && node.id) {
     return node.id.name;
   }
 
-  const parent = getParent(node);
+  const { parent } = node;
 
-  if (parent?.type === 'VariableDeclarator') {
-    return parent.id.type === 'Identifier' ? parent.id.name : null;
+  if (parent.type === AST_NODE_TYPES.VariableDeclarator) {
+    return parent.id.type === AST_NODE_TYPES.Identifier ? parent.id.name : null;
   }
 
-  return parent?.type === 'Property' ? getStaticKey(parent) : null;
+  return parent.type === AST_NODE_TYPES.Property ? getStaticKey(parent) : null;
 }
 
-function isInsideFix(node: Node): boolean {
-  for (let current = getParent(node); current; current = getParent(current)) {
+function isInsideFix(node: TSESTree.Node): boolean {
+  for (let current = node.parent; current; current = current.parent) {
     if (isFunction(current) && /^fix/i.test(getFunctionName(current) ?? '')) {
       return true;
     }
@@ -42,17 +42,18 @@ function isInsideFix(node: Node): boolean {
   return false;
 }
 
-function getDeclarator(node: Node): Identifier | null {
-  const parent = getParent(node);
+function getDeclarator(node: TSESTree.Node): TSESTree.Identifier | null {
+  const { parent } = node;
 
-  return parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier'
+  return parent?.type === AST_NODE_TYPES.VariableDeclarator &&
+    parent.id.type === AST_NODE_TYPES.Identifier
     ? parent.id
     : null;
 }
 
 /** The field of the PostCSS node which a `walk*()` callback receives as `variable`. */
-function getWalkedField(sourceCode: SourceCode, variable: Scope.Variable): string | null {
-  const [definition] = variable.defs;
+function getWalkedField(sourceCode: SourceCode, variable: ScopeVariable): string | null {
+  const definition = variable.defs.at(0);
 
   if (definition?.type !== 'Parameter') {
     return null;
@@ -60,21 +61,25 @@ function getWalkedField(sourceCode: SourceCode, variable: Scope.Variable): strin
 
   const callback = definition.node;
 
-  if (callback.params[0] !== definition.name) {
+  if (!isFunction(callback) || callback.params[0] !== definition.name) {
     return null;
   }
 
-  const name = callback.type === 'FunctionDeclaration' ? callback.id : getDeclarator(callback);
+  const name =
+    callback.type === AST_NODE_TYPES.FunctionDeclaration ? callback.id : getDeclarator(callback);
   const usages = name
     ? (findVariable(sourceCode, name)?.references.map(
-        (reference) => reference.identifier as Node,
+        (reference): TSESTree.Node => reference.identifier,
       ) ?? [])
     : [callback];
 
   for (const usage of usages) {
-    const call = getParent(usage);
+    const call = usage.parent;
 
-    if (call?.type === 'CallExpression' && call.arguments.includes(usage as Expression)) {
+    if (
+      call?.type === AST_NODE_TYPES.CallExpression &&
+      call.arguments.includes(usage as TSESTree.Expression)
+    ) {
       const field = FIELD_BY_WALKER.get(getCalleeName(call) ?? '');
 
       if (field) {
@@ -86,27 +91,28 @@ function getWalkedField(sourceCode: SourceCode, variable: Scope.Variable): strin
   return null;
 }
 
-function getAccesses(variable: Scope.Variable): Array<MemberExpression> {
+function getAccesses(variable: ScopeVariable): Array<TSESTree.MemberExpression> {
   return variable.references.flatMap((reference) => {
-    const parent = getParent(reference.identifier as Node);
+    const { parent } = reference.identifier;
 
-    return parent?.type === 'MemberExpression' && parent.object === reference.identifier
+    return parent.type === AST_NODE_TYPES.MemberExpression && parent.object === reference.identifier
       ? [parent]
       : [];
   });
 }
 
 /** Whether the raw text is used: `getDeclarationValue(node)`, `node.raws.value`, or `node.raws` as a whole. */
-function usesRaws(variable: Scope.Variable, field: string): boolean {
+function usesRaws(variable: ScopeVariable, field: string): boolean {
   const isReadElsewhere = variable.references.some((reference) => {
-    const parent = getParent(reference.identifier as Node);
+    const { parent } = reference.identifier;
 
-    return parent?.type === 'CallExpression'
+    return parent.type === AST_NODE_TYPES.CallExpression
       ? RAW_GETTER.test(getCalleeName(parent) ?? '')
-      : parent?.type === 'VariableDeclarator' &&
-          parent.id.type === 'ObjectPattern' &&
+      : parent.type === AST_NODE_TYPES.VariableDeclarator &&
+          parent.id.type === AST_NODE_TYPES.ObjectPattern &&
           parent.id.properties.some(
-            (property) => property.type === 'Property' && getStaticKey(property) === 'raws',
+            (property) =>
+              property.type === AST_NODE_TYPES.Property && getStaticKey(property) === 'raws',
           );
   });
 
@@ -117,30 +123,29 @@ function usesRaws(variable: Scope.Variable, field: string): boolean {
         return false;
       }
 
-      const parent = getParent(access);
+      const { parent } = access;
 
-      return parent?.type === 'MemberExpression' && parent.object === access
+      return parent.type === AST_NODE_TYPES.MemberExpression && parent.object === access
         ? getStaticKey(parent) === field
-        : parent?.type === 'VariableDeclarator';
+        : parent.type === AST_NODE_TYPES.VariableDeclarator;
     })
   );
 }
 
 /** `value` also exists on the nodes of value and selector parsers, but `prop` does not. */
-function isDeclaration(variable: Scope.Variable): boolean {
+function isDeclaration(variable: ScopeVariable): boolean {
   return (
     /^decl/i.test(variable.name) ||
     getAccesses(variable).some((access) => getStaticKey(access) === 'prop')
   );
 }
 
-export const noCommentLossInFix: Rule.RuleModule = {
+export const noCommentLossInFix = createPluginRule({
+  name: 'no-comment-loss-in-fix',
   meta: {
     type: 'problem',
     docs: {
       description: 'Disallow fixes that remove the comments inside values, params and selectors',
-      recommended: true,
-      url: getRuleURL('no-comment-loss-in-fix'),
     },
     schema: [],
     messages: {
@@ -148,6 +153,7 @@ export const noCommentLossInFix: Rule.RuleModule = {
         'PostCSS strips comments from `{{name}}.{{field}}`, so a fix based on it removes them from the source. Start from `{{name}}.raws.{{field}}.raw` when it exists.',
     },
   },
+  defaultOptions: [],
 
   create(context) {
     const { sourceCode } = context;
@@ -156,7 +162,10 @@ export const noCommentLossInFix: Rule.RuleModule = {
       AssignmentExpression(node): void {
         const { left } = node;
 
-        if (left.type !== 'MemberExpression' || left.object.type !== 'Identifier') {
+        if (
+          left.type !== AST_NODE_TYPES.MemberExpression ||
+          left.object.type !== AST_NODE_TYPES.Identifier
+        ) {
           return;
         }
 
@@ -182,4 +191,4 @@ export const noCommentLossInFix: Rule.RuleModule = {
       },
     };
   },
-};
+});
