@@ -51,8 +51,6 @@ npm i --save-dev eslint eslint-plugin-stylelint-plugin
 
 ### ESLint
 
-Only flat config is supported.
-
 ```ts
 // eslint.config.js
 import { defineConfig } from 'eslint/config';
