@@ -19,21 +19,32 @@ const LOOKUP_METHODS = new Set(['get', 'has', 'includes', 'indexOf']);
 const MATCHERS = new Set(['matchesStringOrRegExp', 'optionsMatches', 'optionsMatchesEntry']);
 
 /** Whether `node` is the value of a declaration as PostCSS or `getDeclarationValue()` returns it. */
-function isWholeValue(sourceCode: SourceCode, reference: TSESTree.Node): boolean {
+function isWholeValue(
+  sourceCode: SourceCode,
+  reference: TSESTree.Node,
+  seen = new Set<TSESTree.Node>(),
+): boolean {
   const node = resolveConstant(sourceCode, reference);
+
+  // constants can refer to each other while the code is being written
+  if (seen.has(node)) {
+    return false;
+  }
+
+  seen.add(node);
 
   if (node.type === AST_NODE_TYPES.CallExpression) {
     return (
       getCalleeName(node) === 'getDeclarationValue' ||
       (node.callee.type === AST_NODE_TYPES.MemberExpression &&
         /^to(?:Lower|Upper)Case$/.test(getStaticKey(node.callee) ?? '') &&
-        isWholeValue(sourceCode, node.callee.object))
+        isWholeValue(sourceCode, node.callee.object, seen))
     );
   }
 
   // `decl.value || ''`
   if (node.type === AST_NODE_TYPES.LogicalExpression && node.operator !== '&&') {
-    return isWholeValue(sourceCode, node.left);
+    return isWholeValue(sourceCode, node.left, seen);
   }
 
   const read = getReadProperty(sourceCode, node);
