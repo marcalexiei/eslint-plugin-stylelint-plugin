@@ -70,7 +70,11 @@ describe('recommended config', () => {
     const optIn = Object.keys(rules).filter(
       (name) => !recommendedRules.includes(`stylelint-plugin/${name}`),
     );
-    expect(optIn).toStrictEqual(['no-identical-tests', 'require-test-positions']);
+    expect(optIn).toStrictEqual([
+      'no-identical-tests',
+      'require-comment-in-fix-tests',
+      'require-test-positions',
+    ]);
   });
 
   it('has correct type shape', () => {
