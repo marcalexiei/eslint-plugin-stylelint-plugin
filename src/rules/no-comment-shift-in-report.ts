@@ -5,18 +5,27 @@ import { createPluginRule } from '../meta.js';
 import {
   findVariable,
   getCalleeName,
+  getDeclarator,
   getProperty,
   getReadProperty,
+  getStaticKey,
   isFunction,
   isInside,
   resolveConstant,
 } from '../utils/ast.js';
-import { getWalkedField, usesRaws } from '../utils/postcss-node.js';
+import { isPostcssField, usesRaws } from '../utils/postcss-node.js';
 import type { FunctionNode, ScopeVariable, SourceCode } from '../utils/rule-types.js';
 import { getReportProblem } from '../utils/stylelint-report.js';
 
-/** `valueParser()`, `parseSelector()` or `tokenize()`, whose nodes have offsets. */
-const PARSER = /parse(?!float|int)|tokeni[sz]e/i;
+/** `valueParser()`, `tokenize()` or `findFontFamily()`, whose nodes have offsets. */
+const PARSER = /parse(?!float|int)|tokeni[sz]e|^find[A-Z]/i;
+
+/** A field of a PostCSS node whose text gives a position. */
+interface FieldUsage {
+  node: TSESTree.Node;
+  field: string;
+  variable: ScopeVariable;
+}
 
 /** Whether an offset is added to the start of the field, unlike `declarationValueIndex(decl)`. */
 function isOffset(sourceCode: SourceCode, node: TSESTree.Node): boolean {
@@ -41,6 +50,77 @@ function getHandlers(sourceCode: SourceCode, variable: ScopeVariable): Array<Fun
   );
 }
 
+/** The field `node` reads, unless the raw text of its PostCSS node is used as well. */
+function getFieldUsage(sourceCode: SourceCode, node: TSESTree.Node): FieldUsage | null {
+  const read = getReadProperty(sourceCode, node);
+
+  if (!read?.key || read.object.type !== AST_NODE_TYPES.Identifier) {
+    return null;
+  }
+
+  const variable = findVariable(sourceCode, read.object);
+
+  return variable && isPostcssField(sourceCode, variable, read.key) && !usesRaws(variable, read.key)
+    ? { node, field: read.key, variable }
+    : null;
+}
+
+/** The text a parser receives: `tokenize(text)` or `tokenize({ css: text })`. */
+function getParsedText(node: TSESTree.CallExpression): TSESTree.Node | null {
+  const argument = node.arguments.at(0);
+
+  if (!argument || !PARSER.test(getCalleeName(node) ?? '')) {
+    return null;
+  }
+
+  return argument.type === AST_NODE_TYPES.ObjectExpression
+    ? (getProperty(argument, 'css')?.value ?? null)
+    : argument;
+}
+
+/** What the calls of a local function pass as its parameter `node`. */
+function getPassedArguments(
+  sourceCode: SourceCode,
+  node: TSESTree.Node,
+): { handler: FunctionNode; values: Array<TSESTree.Node> } | null {
+  const definition =
+    node.type === AST_NODE_TYPES.Identifier ? findVariable(sourceCode, node)?.defs.at(0) : null;
+
+  if (definition?.type !== 'Parameter' || !isFunction(definition.node)) {
+    return null;
+  }
+
+  const handler = definition.node;
+  const name =
+    handler.type === AST_NODE_TYPES.FunctionDeclaration ? handler.id : getDeclarator(handler);
+  const position = handler.params.findIndex((param) => param === definition.name);
+  const references = (name && findVariable(sourceCode, name)?.references) ?? [];
+
+  return {
+    handler,
+    values: references.flatMap(({ identifier }) => {
+      const { parent } = identifier;
+
+      return parent.type === AST_NODE_TYPES.CallExpression && parent.callee === identifier
+        ? parent.arguments.slice(position, position + 1)
+        : [];
+    }),
+  };
+}
+
+/** The `decl.value` in `index + decl.value.length`. */
+function getMeasuredText(sourceCode: SourceCode, reference: TSESTree.Node): TSESTree.Node | null {
+  const node = resolveConstant(sourceCode, reference);
+
+  if (node.type === AST_NODE_TYPES.BinaryExpression) {
+    return getMeasuredText(sourceCode, node.left) ?? getMeasuredText(sourceCode, node.right);
+  }
+
+  return node.type === AST_NODE_TYPES.MemberExpression && getStaticKey(node) === 'length'
+    ? node.object
+    : null;
+}
+
 export const noCommentShiftInReport = createPluginRule({
   name: 'no-comment-shift-in-report',
   meta: {
@@ -51,7 +131,7 @@ export const noCommentShiftInReport = createPluginRule({
     schema: [],
     messages: {
       commentShift:
-        'PostCSS strips comments from `{{name}}.{{field}}`, so a position found in it is wrong after a comment. Parse `{{name}}.raws.{{field}}.raw` when it exists.',
+        'PostCSS strips comments from `{{name}}.{{field}}`, so a position or a length found in it is wrong after a comment. Use `{{name}}.raws.{{field}}.raw` while `{{name}}.raws.{{field}}.value` still equals `{{name}}.{{field}}`.',
     },
   },
   defaultOptions: [],
@@ -59,53 +139,73 @@ export const noCommentShiftInReport = createPluginRule({
   create(context) {
     const { sourceCode } = context;
     const reports: Array<TSESTree.Node> = [];
-    const parsedFields: Array<{ node: TSESTree.Node; field: string; variable: ScopeVariable }> = [];
+    const parsedFields: Array<{ usage: FieldUsage; handlers: Array<FunctionNode> }> = [];
+    const measuredFields: Array<FieldUsage> = [];
+
+    function checkReport(node: TSESTree.Node, problem: TSESTree.ObjectExpression): void {
+      const index = getProperty(problem, 'index');
+      const endIndex = getProperty(problem, 'endIndex');
+      const measuredText = endIndex && getMeasuredText(sourceCode, endIndex.value);
+      const usage = measuredText && getFieldUsage(sourceCode, measuredText);
+
+      if (index && isOffset(sourceCode, index.value)) {
+        reports.push(node);
+      }
+
+      if (usage) {
+        measuredFields.push(usage);
+      }
+    }
 
     return {
       CallExpression(node): void {
         const problem = getReportProblem(node);
 
         if (problem) {
-          const index = getProperty(problem, 'index');
+          checkReport(node, problem);
+          return;
+        }
 
-          if (index && isOffset(sourceCode, index.value)) {
-            reports.push(node);
+        const text = getParsedText(node);
+
+        if (!text) {
+          return;
+        }
+
+        const usage = getFieldUsage(sourceCode, text);
+
+        if (usage) {
+          parsedFields.push({ usage, handlers: getHandlers(sourceCode, usage.variable) });
+          return;
+        }
+
+        const passed = getPassedArguments(sourceCode, text);
+
+        for (const value of passed?.values ?? []) {
+          const passedUsage = getFieldUsage(sourceCode, value);
+
+          if (passed && passedUsage) {
+            parsedFields.push({ usage: passedUsage, handlers: [passed.handler] });
           }
-
-          return;
-        }
-
-        const argument = node.arguments.at(0);
-
-        if (!argument || !PARSER.test(getCalleeName(node) ?? '')) {
-          return;
-        }
-
-        const read = getReadProperty(sourceCode, argument);
-
-        if (read?.object.type !== AST_NODE_TYPES.Identifier) {
-          return;
-        }
-
-        const variable = findVariable(sourceCode, read.object);
-        const field = variable && getWalkedField(sourceCode, variable);
-
-        if (field && field === read.key && !usesRaws(variable, field)) {
-          parsedFields.push({ node: argument, field, variable });
         }
       },
 
       'Program:exit': (): void => {
-        for (const { node, field, variable } of parsedFields) {
-          const handlers = getHandlers(sourceCode, variable);
+        const shiftedFields = parsedFields
+          .filter(({ handlers }) =>
+            reports.some((report) => handlers.some((handler) => isInside(report, handler))),
+          )
+          .map(({ usage }) => usage);
+        const parsedVariables = new Set(shiftedFields.map(({ variable }) => variable));
+        // parsing the raw text also gives the right length
+        const lengths = measuredFields.filter(({ variable }) => !parsedVariables.has(variable));
 
-          if (reports.some((report) => handlers.some((handler) => isInside(report, handler)))) {
-            context.report({
-              node,
-              messageId: 'commentShift',
-              data: { name: variable.name, field },
-            });
-          }
+        for (const { node, field, variable } of [...shiftedFields, ...lengths]) {
+          context.report({
+            node,
+            messageId: 'commentShift',
+            data: { name: variable.name, field },
+          });
         }
       },
     };
