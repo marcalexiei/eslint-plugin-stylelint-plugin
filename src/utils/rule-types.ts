@@ -5,8 +5,6 @@ import type { TSESTree } from '@typescript-eslint/types';
  * so that no linter has to be installed for the types to resolve.
  */
 
-type NodeOrToken = TSESTree.Node | TSESTree.Token;
-
 interface ScopeDefinitionOf<TType extends string, TNode> {
   readonly type: TType;
   readonly name: TSESTree.Node;
@@ -29,7 +27,7 @@ interface RuleFixer {
 }
 
 interface ReportDescriptor<TMessageIds extends string> {
-  readonly node: NodeOrToken;
+  readonly node: TSESTree.Node;
   readonly messageId: TMessageIds;
   readonly data?: Readonly<Record<string, unknown>>;
   readonly fix?: ReportFixFunction | null;
@@ -64,7 +62,7 @@ interface ScopeReference {
 export type FunctionNode =
   TSESTree.ArrowFunctionExpression | TSESTree.FunctionDeclaration | TSESTree.FunctionExpression;
 
-export type ReportFixFunction = (fixer: RuleFixer) => ReadonlyArray<RuleFix> | RuleFix | null;
+export type ReportFixFunction = (fixer: RuleFixer) => ReadonlyArray<RuleFix> | RuleFix;
 
 export interface ScopeVariable {
   readonly name: string;
@@ -81,12 +79,12 @@ export interface SourceCode {
   getAllComments: () => ReadonlyArray<TSESTree.Comment>;
   getLastToken: (node: TSESTree.Node) => TSESTree.Token | null;
   getScope: (node: TSESTree.Node) => Scope;
-  getText: (node?: NodeOrToken) => string;
-  getTokenBefore: (nodeOrToken: NodeOrToken) => TSESTree.Token | null;
+  getText: (node: TSESTree.Node) => string;
+  getTokenBefore: (node: TSESTree.Node) => TSESTree.Token | null;
   getTokens: (node: TSESTree.Node) => ReadonlyArray<TSESTree.Token>;
   getTokenAfter: (
-    nodeOrToken: NodeOrToken,
-    filter?: (token: TSESTree.Token) => boolean,
+    node: TSESTree.Node,
+    filter: (token: TSESTree.Token) => boolean,
   ) => TSESTree.Token | null;
 }
 
@@ -99,11 +97,11 @@ interface RuleContext<TMessageIds extends string> {
 type RuleListener = RuleListenerSelectors & Record<string, RuleFunction | undefined>;
 
 interface RuleMeta<TMessageIds extends string> {
-  type: 'layout' | 'problem' | 'suggestion';
+  type: 'problem' | 'suggestion';
   docs: { description: string; url?: string };
   messages: Record<TMessageIds, string>;
   schema: [];
-  fixable?: 'code' | 'whitespace';
+  fixable?: 'code';
 }
 
 export interface RuleModule<TMessageIds extends string> {

@@ -1,7 +1,14 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
-import { findVariable, getCalleeName, getStaticKey, isFunction } from './ast.js';
+import {
+  findVariable,
+  getCalleeName,
+  getDeclarator,
+  getProperty,
+  getStaticKey,
+  isFunction,
+} from './ast.js';
 import type { ScopeVariable, SourceCode } from './rule-types.js';
 
 /** The field PostCSS strips comments from, by the method that walks its node. */
@@ -15,15 +22,6 @@ export const STRIPPED_FIELDS = new Set(FIELD_BY_WALKER.values());
 
 /** Helpers which return the raw text, named as in Stylelint. */
 const RAW_GETTER = /^get(?:AtRuleParams|DeclarationValue|RuleSelector)$/;
-
-function getDeclarator(node: TSESTree.Node): TSESTree.Identifier | null {
-  const { parent } = node;
-
-  return parent?.type === AST_NODE_TYPES.VariableDeclarator &&
-    parent.id.type === AST_NODE_TYPES.Identifier
-    ? parent.id
-    : null;
-}
 
 /** The field of the PostCSS node which a `walk*()` callback receives as `variable`. */
 export function getWalkedField(sourceCode: SourceCode, variable: ScopeVariable): string | null {
@@ -65,51 +63,48 @@ export function getWalkedField(sourceCode: SourceCode, variable: ScopeVariable):
   return null;
 }
 
-function getAccesses(variable: ScopeVariable): Array<TSESTree.MemberExpression> {
-  return variable.references.flatMap((reference) => {
-    const { parent } = reference.identifier;
-
-    return parent.type === AST_NODE_TYPES.MemberExpression && parent.object === reference.identifier
-      ? [parent]
-      : [];
-  });
+/** Whether `node` is `object[key]`. */
+function isAccess(
+  node: TSESTree.Node,
+  object: TSESTree.Node,
+  key: string,
+): node is TSESTree.MemberExpression {
+  return (
+    node.type === AST_NODE_TYPES.MemberExpression &&
+    node.object === object &&
+    getStaticKey(node) === key
+  );
 }
 
 /** Whether the raw text is used: `getDeclarationValue(node)`, `node.raws.value`, or `node.raws` as a whole. */
 export function usesRaws(variable: ScopeVariable, field: string): boolean {
-  const isReadElsewhere = variable.references.some((reference) => {
-    const { parent } = reference.identifier;
+  return variable.references.some(({ identifier }) => {
+    const { parent } = identifier;
 
-    return parent.type === AST_NODE_TYPES.CallExpression
-      ? RAW_GETTER.test(getCalleeName(parent) ?? '')
-      : parent.type === AST_NODE_TYPES.VariableDeclarator &&
-          parent.id.type === AST_NODE_TYPES.ObjectPattern &&
-          parent.id.properties.some(
-            (property) =>
-              property.type === AST_NODE_TYPES.Property && getStaticKey(property) === 'raws',
-          );
+    if (parent.type === AST_NODE_TYPES.CallExpression) {
+      return RAW_GETTER.test(getCalleeName(parent) ?? '');
+    }
+
+    if (parent.type === AST_NODE_TYPES.VariableDeclarator) {
+      return (
+        parent.id.type === AST_NODE_TYPES.ObjectPattern && getProperty(parent.id, 'raws') !== null
+      );
+    }
+
+    if (!isAccess(parent, identifier, 'raws')) {
+      return false;
+    }
+
+    const { parent: usage } = parent;
+
+    return usage.type === AST_NODE_TYPES.VariableDeclarator || isAccess(usage, parent, field);
   });
-
-  return (
-    isReadElsewhere ||
-    getAccesses(variable).some((access) => {
-      if (getStaticKey(access) !== 'raws') {
-        return false;
-      }
-
-      const { parent } = access;
-
-      return parent.type === AST_NODE_TYPES.MemberExpression && parent.object === access
-        ? getStaticKey(parent) === field
-        : parent.type === AST_NODE_TYPES.VariableDeclarator;
-    })
-  );
 }
 
 /** `value` also exists on the nodes of value and selector parsers, but `prop` does not. */
 export function isDeclaration(variable: ScopeVariable): boolean {
   return (
     /^decl/i.test(variable.name) ||
-    getAccesses(variable).some((access) => getStaticKey(access) === 'prop')
+    variable.references.some(({ identifier }) => isAccess(identifier.parent, identifier, 'prop'))
   );
 }

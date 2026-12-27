@@ -13,6 +13,10 @@ const errors = [{ messageId: 'untrimmed' }] as const;
 ruleTester.run(noUntrimmedValueComparison.name, noUntrimmedValueComparison, {
   valid: [
     {
+      name: 'constant made from itself',
+      code: 'const value = value.toLowerCase(); if (value === "red") {}',
+    },
+    {
       name: 'trimmed value',
       code: inFunction(dedent`
         const value = decl.value.trim();

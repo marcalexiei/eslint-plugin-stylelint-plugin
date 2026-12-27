@@ -83,9 +83,6 @@ jobs:
         with:
           save-cache: false # shares its cache key with Code checks
 
-      # Thresholds live in `vitest.config.ts` and are pinned just below the
-      # measured baseline, so this job fails only on a regression. The `text`
-      # reporter prints the uncovered lines of every file in the log above.
       - name: Run test with coverage
         run: pnpm run test:coverage
 
@@ -121,8 +118,7 @@ jobs:
       - name: Lint
         run: pnpm run lint
 
-      # attw over the `pnpm pack` tarball.
-      # Runs after Build because it inspects `dist`, not `src`.
+      # inspects `dist`, so it runs after Build
       - name: Lint published artifacts
         run: pnpm run lint:publish
 

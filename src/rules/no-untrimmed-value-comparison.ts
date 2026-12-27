@@ -5,9 +5,10 @@ import { createPluginRule } from '../meta.js';
 import {
   findVariable,
   getCalleeName,
-  getConstantValue,
   getReadProperty,
   getStaticKey,
+  getStaticString,
+  resolveConstant,
 } from '../utils/ast.js';
 import { getWalkedField, isDeclaration } from '../utils/postcss-node.js';
 import type { SourceCode } from '../utils/rule-types.js';
@@ -18,7 +19,9 @@ const LOOKUP_METHODS = new Set(['get', 'has', 'includes', 'indexOf']);
 const MATCHERS = new Set(['matchesStringOrRegExp', 'optionsMatches', 'optionsMatchesEntry']);
 
 /** Whether `node` is the value of a declaration as PostCSS or `getDeclarationValue()` returns it. */
-function isWholeValue(sourceCode: SourceCode, node: TSESTree.Node): boolean {
+function isWholeValue(sourceCode: SourceCode, reference: TSESTree.Node): boolean {
+  const node = resolveConstant(sourceCode, reference);
+
   if (node.type === AST_NODE_TYPES.CallExpression) {
     return (
       getCalleeName(node) === 'getDeclarationValue' ||
@@ -26,14 +29,6 @@ function isWholeValue(sourceCode: SourceCode, node: TSESTree.Node): boolean {
         /^to(?:Lower|Upper)Case$/.test(getStaticKey(node.callee) ?? '') &&
         isWholeValue(sourceCode, node.callee.object))
     );
-  }
-
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    const value = getConstantValue(findVariable(sourceCode, node));
-
-    if (value) {
-      return isWholeValue(sourceCode, value);
-    }
   }
 
   const read = getReadProperty(sourceCode, node);
@@ -52,22 +47,13 @@ function isWholeValue(sourceCode: SourceCode, node: TSESTree.Node): boolean {
 
 /** A string which a value with a space at its end cannot be equal to. */
 function isTrimmedString(node: TSESTree.Node | null): boolean {
-  return (
-    node?.type === AST_NODE_TYPES.Literal &&
-    typeof node.value === 'string' &&
-    node.value !== '' &&
-    node.value === node.value.trim()
-  );
+  const text = getStaticString(node) ?? '';
+
+  return text !== '' && text === text.trim();
 }
 
 /** Whether `node` is a regular expression which the text must end with. */
-function isEndRegex(sourceCode: SourceCode, node: TSESTree.Node): boolean {
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    const value = getConstantValue(findVariable(sourceCode, node));
-
-    return value !== null && isEndRegex(sourceCode, value);
-  }
-
+function isEndRegex(node: TSESTree.Node): boolean {
   return (
     node.type === AST_NODE_TYPES.Literal &&
     'regex' in node &&
@@ -145,7 +131,7 @@ export const noUntrimmedValueComparison = createPluginRule({
           check(callee.object);
         } else if (
           name === 'test'
-            ? isEndRegex(sourceCode, callee.object)
+            ? isEndRegex(resolveConstant(sourceCode, callee.object))
             : LOOKUP_METHODS.has(name) && !isWholeValue(sourceCode, callee.object)
         ) {
           check(argument);

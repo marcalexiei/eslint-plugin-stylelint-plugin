@@ -2,7 +2,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { getCalleeName, getStaticKey, isFunction } from '../utils/ast.js';
+import { findVariable, getCalleeName, getStaticKey, isFunction } from '../utils/ast.js';
 import type { FunctionNode } from '../utils/rule-types.js';
 
 /** Methods which arrays have, and strings do not. */
@@ -76,7 +76,7 @@ export const requirePrimaryOptionArray = createPluginRule({
 
   create(context) {
     const { sourceCode } = context;
-    const lists: Array<{ node: TSESTree.Node; name: string }> = [];
+    const lists: Array<TSESTree.Identifier | TSESTree.JSXIdentifier> = [];
     let hasPrimaryOptionArray = false;
 
     function checkFunction(node: FunctionNode): void {
@@ -86,14 +86,17 @@ export const requirePrimaryOptionArray = createPluginRule({
         return;
       }
 
-      const list = sourceCode
-        .getScope(node)
-        .set.get(primary.name)
-        ?.references.find(({ identifier }) => isUsedAsList(identifier));
+      const list = findVariable(sourceCode, primary)?.references.find(({ identifier }) =>
+        isUsedAsList(identifier),
+      );
 
       if (list) {
-        lists.push({ node: list.identifier, name: primary.name });
+        lists.push(list.identifier);
       }
+    }
+
+    function checkKey(node: TSESTree.MemberExpression | TSESTree.Property): void {
+      hasPrimaryOptionArray ||= getStaticKey(node) === 'primaryOptionArray';
     }
 
     return {
@@ -101,21 +104,16 @@ export const requirePrimaryOptionArray = createPluginRule({
       FunctionDeclaration: checkFunction,
       FunctionExpression: checkFunction,
 
-      MemberExpression(node): void {
-        hasPrimaryOptionArray ||= getStaticKey(node) === 'primaryOptionArray';
-      },
-
-      Property(node): void {
-        hasPrimaryOptionArray ||= getStaticKey(node) === 'primaryOptionArray';
-      },
+      MemberExpression: checkKey,
+      Property: checkKey,
 
       'Program:exit': (): void => {
         if (hasPrimaryOptionArray) {
           return;
         }
 
-        for (const { node, name } of lists) {
-          context.report({ node, messageId: 'missing', data: { name } });
+        for (const node of lists) {
+          context.report({ node, messageId: 'missing', data: { name: node.name } });
         }
       },
     };

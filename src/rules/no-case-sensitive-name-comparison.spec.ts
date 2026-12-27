@@ -10,6 +10,18 @@ const errors = [{ messageId: 'caseSensitive' }] as const;
 ruleTester.run(noCaseSensitiveNameComparison.name, noCaseSensitiveNameComparison, {
   valid: [
     {
+      name: 'constant which is its own value',
+      code: 'const prop = prop; if (prop === "font") {}',
+    },
+    {
+      name: 'constants which are the value of each other',
+      code: 'const a = b; const b = a; if (a === "font") {}',
+    },
+    {
+      name: 'list which contains itself',
+      code: 'const names = new Set(names); names.has(decl.prop);',
+    },
+    {
       name: 'lowercase name',
       code: 'if (decl.prop.toLowerCase() === "font") {}',
     },

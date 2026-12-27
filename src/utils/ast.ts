@@ -11,26 +11,44 @@ export function isFunction(node: TSESTree.Node): node is FunctionNode {
   );
 }
 
+export function getStaticString(node: TSESTree.Node | null): string | null {
+  return node?.type === AST_NODE_TYPES.Literal && typeof node.value === 'string'
+    ? node.value
+    : null;
+}
+
 export function getStaticKey(node: TSESTree.MemberExpression | TSESTree.Property): string | null {
   const key = node.type === AST_NODE_TYPES.Property ? node.key : node.property;
 
-  if (!node.computed && key.type === AST_NODE_TYPES.Identifier) {
-    return key.name;
-  }
-
-  return key.type === AST_NODE_TYPES.Literal && typeof key.value === 'string' ? key.value : null;
+  return !node.computed && key.type === AST_NODE_TYPES.Identifier ? key.name : getStaticString(key);
 }
 
 export function getProperty(
-  node: TSESTree.ObjectExpression,
+  node: TSESTree.ObjectExpression | TSESTree.ObjectPattern,
   name: string,
 ): TSESTree.Property | null {
+  const properties: Array<TSESTree.Node> = node.properties;
+
   return (
-    node.properties.find(
-      (property): property is Exclude<TSESTree.ObjectLiteralElement, TSESTree.SpreadElement> =>
+    properties.find(
+      (property): property is TSESTree.Property =>
         property.type === AST_NODE_TYPES.Property && getStaticKey(property) === name,
     ) ?? null
   );
+}
+
+export function hasSpread(node: TSESTree.ObjectExpression): boolean {
+  return node.properties.some(({ type }) => type === AST_NODE_TYPES.SpreadElement);
+}
+
+/** The variable `node` is assigned to where it is declared. */
+export function getDeclarator(node: TSESTree.Node): TSESTree.Identifier | null {
+  const { parent } = node;
+
+  return parent?.type === AST_NODE_TYPES.VariableDeclarator &&
+    parent.id.type === AST_NODE_TYPES.Identifier
+    ? parent.id
+    : null;
 }
 
 /** `foo()` and `bar.foo()` are both named `foo`. */
@@ -72,11 +90,37 @@ export function getConstantValue(variable: ScopeVariable | null): TSESTree.Expre
     : definition.node.init;
 }
 
+export function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean {
+  return node.range[0] >= container.range[0] && node.range[1] <= container.range[1];
+}
+
+/** `node`, or the value of the constant it names. */
+export function resolveConstant(sourceCode: SourceCode, node: TSESTree.Node): TSESTree.Node {
+  // the code can be invalid while it is being written: `const a = a`
+  const seen = new Set<TSESTree.Node>();
+  let current = node;
+
+  while (current.type === AST_NODE_TYPES.Identifier) {
+    const value = getConstantValue(findVariable(sourceCode, current));
+
+    if (!value || seen.has(value) || isInside(current, value)) {
+      break;
+    }
+
+    seen.add(value);
+    current = value;
+  }
+
+  return current;
+}
+
 /** The property `node` reads, directly or through a variable: `decl.prop`, `const { prop } = decl`. */
 export function getReadProperty(
   sourceCode: SourceCode,
-  node: TSESTree.Node,
+  reference: TSESTree.Node,
 ): { object: TSESTree.Node; key: string | null } | null {
+  const node = resolveConstant(sourceCode, reference);
+
   if (node.type === AST_NODE_TYPES.MemberExpression) {
     return { object: node.object, key: getStaticKey(node) };
   }
@@ -85,14 +129,7 @@ export function getReadProperty(
     return null;
   }
 
-  const variable = findVariable(sourceCode, node);
-  const value = getConstantValue(variable);
-
-  if (value) {
-    return getReadProperty(sourceCode, value);
-  }
-
-  const definition = variable?.defs.at(0);
+  const definition = findVariable(sourceCode, node)?.defs.at(0);
 
   if (
     definition?.type !== 'Variable' ||
