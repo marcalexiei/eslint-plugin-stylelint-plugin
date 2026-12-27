@@ -1,5 +1,11 @@
 # eslint-plugin-stylelint-plugin
 
+## 0.2.1
+
+### 🐛 Fixes
+
+- Do not crash on a constant which is defined by itself, such as `const a = a` ([#14](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/14) by [@marcalexiei](https://github.com/marcalexiei))
+
 ## 0.2.0
 
 ### ✨ Features
