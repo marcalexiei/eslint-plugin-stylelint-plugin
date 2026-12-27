@@ -1,8 +1,7 @@
-import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { getProperty } from '../utils/ast.js';
+import { getProperty, hasSpread } from '../utils/ast.js';
 import type { ReportFixFunction, SourceCode } from '../utils/rule-types.js';
 import { getObjects, getTestSchema } from '../utils/stylelint-test.js';
 
@@ -17,13 +16,12 @@ function getTokensText(sourceCode: SourceCode, node: TSESTree.Node): string {
 /** What a test case checks: its properties in any order, without `description`. */
 function getContent(sourceCode: SourceCode, testCase: TSESTree.ObjectExpression): string {
   const description = getProperty(testCase, 'description');
-  const hasSpread = testCase.properties.some(({ type }) => type === AST_NODE_TYPES.SpreadElement);
   const properties = testCase.properties
     .filter((property) => property !== description)
     .map((property) => getTokensText(sourceCode, property));
 
   // the order matters when a spread can override a property
-  return (hasSpread ? properties : properties.toSorted()).join('\n\n');
+  return (hasSpread(testCase) ? properties : properties.toSorted()).join('\n\n');
 }
 
 function getDescription(sourceCode: SourceCode, testCase: TSESTree.ObjectExpression): string {

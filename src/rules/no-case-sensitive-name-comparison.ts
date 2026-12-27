@@ -4,10 +4,10 @@ import type { TSESTree } from '@typescript-eslint/types';
 import { createPluginRule } from '../meta.js';
 import {
   findVariable,
-  getCalleeName,
-  getConstantValue,
   getReadProperty,
   getStaticKey,
+  getStaticString,
+  resolveConstant,
 } from '../utils/ast.js';
 import type { SourceCode } from '../utils/rule-types.js';
 
@@ -35,24 +35,17 @@ const CSS_AT_RULES = [
   'view-transition',
 ];
 
-/** Whether `text` is a name CSS matches in any case, unlike `--custom-property` and `$variable`. */
-const NAME_MATCHERS = new Map<string, (text: string) => boolean>([
-  ['name', (text): boolean => CSS_AT_RULES.includes(text)],
-  ['prop', (text): boolean => /^-?[a-z][a-z-]*$/.test(text)],
-]);
-
 /** The property holding the name which `walk*()` compares with its first argument. */
 const KEY_BY_WALKER = new Map([
   ['walkAtRules', 'name'],
   ['walkDecls', 'prop'],
 ]);
 
+/** Whether `node` is a name CSS matches in any case, unlike `--custom-property` and `$variable`. */
 function isName(node: TSESTree.Node | null, key: string): boolean {
-  return (
-    node?.type === AST_NODE_TYPES.Literal &&
-    typeof node.value === 'string' &&
-    NAME_MATCHERS.get(key)?.(node.value) === true
-  );
+  const text = getStaticString(node) ?? '';
+
+  return key === 'name' ? CSS_AT_RULES.includes(text) : /^-?[a-z][a-z-]*$/.test(text);
 }
 
 function isCaseSensitiveRegex(node: TSESTree.Node, key: string): boolean {
@@ -72,14 +65,11 @@ function isCaseSensitiveRegex(node: TSESTree.Node, key: string): boolean {
 }
 
 /** Whether `node` is a list with names, or one imported from another file. */
-function isNameList(sourceCode: SourceCode, node: TSESTree.Node, key: string): boolean {
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    const variable = findVariable(sourceCode, node);
-    const value = getConstantValue(variable);
+function isNameList(sourceCode: SourceCode, reference: TSESTree.Node, key: string): boolean {
+  const node = resolveConstant(sourceCode, reference);
 
-    return value
-      ? isNameList(sourceCode, value, key)
-      : variable?.defs.at(0)?.type === 'ImportBinding';
+  if (node.type === AST_NODE_TYPES.Identifier) {
+    return findVariable(sourceCode, node)?.defs.at(0)?.type === 'ImportBinding';
   }
 
   if (node.type === AST_NODE_TYPES.NewExpression) {
@@ -114,9 +104,9 @@ export const noCaseSensitiveNameComparison = createPluginRule({
 
     /** `prop` or `name` when `node` reads it as written in the source. */
     function getNameKey(node: TSESTree.Node): string | null {
-      const key = getReadProperty(sourceCode, node)?.key ?? '';
+      const key = getReadProperty(sourceCode, node)?.key;
 
-      return NAME_MATCHERS.has(key) ? key : null;
+      return key === 'name' || key === 'prop' ? key : null;
     }
 
     function report(node: TSESTree.Node): void {
@@ -153,7 +143,8 @@ export const noCaseSensitiveNameComparison = createPluginRule({
           return;
         }
 
-        const walkerKey = KEY_BY_WALKER.get(getCalleeName(node) ?? '');
+        const method = getStaticKey(callee) ?? '';
+        const walkerKey = KEY_BY_WALKER.get(method);
 
         if (walkerKey) {
           if (isName(argument, walkerKey) || isCaseSensitiveRegex(argument, walkerKey)) {
@@ -167,7 +158,7 @@ export const noCaseSensitiveNameComparison = createPluginRule({
 
         if (
           key &&
-          ['has', 'includes'].includes(getStaticKey(callee) ?? '') &&
+          ['has', 'includes'].includes(method) &&
           isNameList(sourceCode, callee.object, key)
         ) {
           report(node);

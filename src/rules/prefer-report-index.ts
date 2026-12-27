@@ -2,7 +2,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { findVariable, getConstantValue, getProperty, getReadProperty } from '../utils/ast.js';
+import { getProperty, getReadProperty, getStaticString, resolveConstant } from '../utils/ast.js';
 import type { SourceCode } from '../utils/rule-types.js';
 import { getReportProblem } from '../utils/stylelint-report.js';
 
@@ -14,24 +14,14 @@ function isPropOf(sourceCode: SourceCode, node: TSESTree.Node, target: string): 
 }
 
 /** `@name`, which can only be the start of an at-rule. */
-function isAtRuleName(sourceCode: SourceCode, node: TSESTree.Node): boolean {
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    const value = getConstantValue(findVariable(sourceCode, node));
-
-    return value !== null && isAtRuleName(sourceCode, value);
-  }
-
+function isAtRuleName(node: TSESTree.Node): boolean {
   if (node.type === AST_NODE_TYPES.TemplateLiteral) {
-    const text = node.quasis.map((quasi) => quasi.value.raw).join('');
+    const [start, end] = node.quasis;
 
-    return text === '@' && node.expressions.length === 1 && node.quasis[0].value.raw === '@';
+    return node.expressions.length === 1 && start.value.raw === '@' && end.value.raw === '';
   }
 
-  return (
-    node.type === AST_NODE_TYPES.Literal &&
-    typeof node.value === 'string' &&
-    /^@[\w-]+$/.test(node.value)
-  );
+  return /^@[\w-]+$/.test(getStaticString(node) ?? '');
 }
 
 export const preferReportIndex = createPluginRule({
@@ -65,7 +55,7 @@ export const preferReportIndex = createPluginRule({
 
         // Both always are at the start of the node
         if (
-          isAtRuleName(sourceCode, word.value) ||
+          isAtRuleName(resolveConstant(sourceCode, word.value)) ||
           (target && isPropOf(sourceCode, word.value, sourceCode.getText(target.value)))
         ) {
           return;

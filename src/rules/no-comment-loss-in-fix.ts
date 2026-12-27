@@ -2,7 +2,7 @@ import { AST_NODE_TYPES } from '@typescript-eslint/types';
 import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { findVariable, getStaticKey, isFunction } from '../utils/ast.js';
+import { findVariable, getDeclarator, getStaticKey, isFunction } from '../utils/ast.js';
 import { STRIPPED_FIELDS, getWalkedField, isDeclaration, usesRaws } from '../utils/postcss-node.js';
 import type { FunctionNode } from '../utils/rule-types.js';
 
@@ -14,11 +14,9 @@ function getFunctionName(node: FunctionNode): string | null {
 
   const { parent } = node;
 
-  if (parent.type === AST_NODE_TYPES.VariableDeclarator) {
-    return parent.id.type === AST_NODE_TYPES.Identifier ? parent.id.name : null;
-  }
-
-  return parent.type === AST_NODE_TYPES.Property ? getStaticKey(parent) : null;
+  return parent.type === AST_NODE_TYPES.Property
+    ? getStaticKey(parent)
+    : (getDeclarator(node)?.name ?? null);
 }
 
 function isInsideFix(node: TSESTree.Node): boolean {

@@ -5,10 +5,10 @@ import { createPluginRule } from '../meta.js';
 import {
   findVariable,
   getCalleeName,
-  getConstantValue,
   getProperty,
   getReadProperty,
   isFunction,
+  resolveConstant,
 } from '../utils/ast.js';
 import { getWalkedField, usesRaws } from '../utils/postcss-node.js';
 import type { FunctionNode, ScopeVariable, SourceCode } from '../utils/rule-types.js';
@@ -19,13 +19,9 @@ const PARSER = /parse(?!float|int)|tokeni[sz]e/i;
 
 /** Whether an offset is added to the start of the field, unlike `declarationValueIndex(decl)`. */
 function isOffset(sourceCode: SourceCode, node: TSESTree.Node): boolean {
-  if (node.type === AST_NODE_TYPES.Identifier) {
-    const value = getConstantValue(findVariable(sourceCode, node));
+  const { type } = resolveConstant(sourceCode, node);
 
-    return value === null || isOffset(sourceCode, value);
-  }
-
-  return node.type !== AST_NODE_TYPES.Literal && node.type !== AST_NODE_TYPES.CallExpression;
+  return type !== AST_NODE_TYPES.Literal && type !== AST_NODE_TYPES.CallExpression;
 }
 
 function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean {

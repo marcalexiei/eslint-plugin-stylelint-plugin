@@ -42,9 +42,9 @@ function getPossibleValues(sourceCode: SourceCode, node: TSESTree.Node): Array<T
   if (node.type === AST_NODE_TYPES.Identifier) {
     const variable = findVariable(sourceCode, node);
 
-    return (variable?.references ?? []).flatMap((reference) =>
-      reference.writeExpr && variable?.defs.at(0)?.type === 'Variable' ? [reference.writeExpr] : [],
-    );
+    return variable?.defs.at(0)?.type === 'Variable'
+      ? variable.references.flatMap(({ writeExpr }) => writeExpr ?? [])
+      : [];
   }
 
   return [node];
