@@ -14,7 +14,7 @@ Reports the `value` of a declaration, the `params` of an at-rule or the `selecto
   The text can also be passed to a local function which parses it
 - its `length` is part of `endIndex`
 
-A function is a parser when its name contains `parse` or `tokenize`, like `valueParser`, or starts with `find`, like `findFontFamily`.
+A function is a parser when its name contains `parse` or `tokenize`, like `valueParser`, or starts with `find` and a capital letter, like `findFontFamily`.
 
 It is not reported when the raw text of the node is used:
 
@@ -67,6 +67,8 @@ function getDeclarationValue(decl) {
 
 ## Limitations
 
+- A field which is parsed is only checked when its node is the parameter of a function, not the variable of a loop.
+- When a local function parses the text, `report()` must be called inside that function.
 - Positions found without a parser, for example with `decl.value.indexOf()`, are not checked.
 - A field which is passed to a function of another file, and parsed there, is not checked unless the function is named like a parser.
 

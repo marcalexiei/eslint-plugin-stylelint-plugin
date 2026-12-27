@@ -10,6 +10,10 @@ const errors = [{ messageId: 'caseSensitive' }] as const;
 ruleTester.run(noCaseSensitiveNameComparison.name, noCaseSensitiveNameComparison, {
   valid: [
     {
+      name: 'lists made from each other',
+      code: 'const a = new Set(b); const b = new Set(a); root.walkDecls((decl) => { a.has(decl.prop); });',
+    },
+    {
       name: 'constant which is its own value',
       code: 'const prop = prop; if (prop === "font") {}',
     },

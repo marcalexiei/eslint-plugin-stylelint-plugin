@@ -13,6 +13,10 @@ const errors = [{ messageId: 'untrimmed' }] as const;
 ruleTester.run(noUntrimmedValueComparison.name, noUntrimmedValueComparison, {
   valid: [
     {
+      name: 'constants made from each other',
+      code: 'const a = b.toLowerCase(); const b = a || ""; if (a === "red") {}',
+    },
+    {
       name: 'constant made from itself',
       code: 'const value = value.toLowerCase(); if (value === "red") {}',
     },

@@ -66,16 +66,12 @@ function isCaseSensitiveRegex(node: TSESTree.Node, key: string): boolean {
 
 /** Whether `node` is a list with names, or one imported from another file. */
 function isNameList(sourceCode: SourceCode, reference: TSESTree.Node, key: string): boolean {
-  const node = resolveConstant(sourceCode, reference);
+  const list = resolveConstant(sourceCode, reference);
+  const values = list.type === AST_NODE_TYPES.NewExpression ? list.arguments.at(0) : null;
+  const node = values ? resolveConstant(sourceCode, values) : list;
 
   if (node.type === AST_NODE_TYPES.Identifier) {
     return findVariable(sourceCode, node)?.defs.at(0)?.type === 'ImportBinding';
-  }
-
-  if (node.type === AST_NODE_TYPES.NewExpression) {
-    const values = node.arguments.at(0);
-
-    return values !== undefined && isNameList(sourceCode, values, key);
   }
 
   return (

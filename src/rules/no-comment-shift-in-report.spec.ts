@@ -8,6 +8,23 @@ const ruleTester = new RuleTester();
 ruleTester.run(noCommentShiftInReport.name, noCommentShiftInReport, {
   valid: [
     {
+      name: 'constants made from each other',
+      code: dedent`
+        const start = end - 1;
+        const end = start + 1;
+        report({ node, index: start, endIndex: end, message, result, ruleName });
+      `,
+    },
+    {
+      name: 'function whose name only begins like a finder',
+      code: dedent`
+        root.walkDecls((decl) => {
+          const { offset } = finder(decl.value);
+          report({ node: decl, index: start + offset, message, result, ruleName });
+        });
+      `,
+    },
+    {
       name: 'raw value',
       code: dedent`
         root.walkDecls((decl) => {
@@ -124,6 +141,30 @@ ruleTester.run(noCommentShiftInReport.name, noCommentShiftInReport, {
     },
   ],
   invalid: [
+    {
+      name: 'length used by two reports',
+      code: dedent`
+        root.walkDecls((decl) => {
+          const endIndex = decl.value.length;
+          report({ node: decl, index: 0, endIndex, message, result, ruleName });
+          report({ node: decl, index: 0, endIndex, message, result, ruleName });
+        });
+      `,
+      errors: [{ messageId: 'commentShift' }],
+    },
+    {
+      name: 'value parsed twice by a local function',
+      code: dedent`
+        function check(node, value) {
+          tokenize(value);
+          valueParser(value).walk(({ sourceIndex }) => {
+            report({ node, index: start + sourceIndex, message, result, ruleName });
+          });
+        }
+        root.walkDecls((decl) => { check(decl, decl.value); });
+      `,
+      errors: [{ messageId: 'commentShift' }],
+    },
     {
       name: 'length of the value',
       code: dedent`

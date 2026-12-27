@@ -18,7 +18,8 @@ import type { FunctionNode, ScopeVariable, SourceCode } from '../utils/rule-type
 import { getReportProblem } from '../utils/stylelint-report.js';
 
 /** `valueParser()`, `tokenize()` or `findFontFamily()`, whose nodes have offsets. */
-const PARSER = /parse(?!float|int)|tokeni[sz]e|^find[A-Z]/i;
+const PARSER = /parse(?!float|int)|tokeni[sz]e/i;
+const FINDER = /^find[A-Z]/;
 
 /** A field of a PostCSS node whose text gives a position. */
 interface FieldUsage {
@@ -68,8 +69,9 @@ function getFieldUsage(sourceCode: SourceCode, node: TSESTree.Node): FieldUsage 
 /** The text a parser receives: `tokenize(text)` or `tokenize({ css: text })`. */
 function getParsedText(node: TSESTree.CallExpression): TSESTree.Node | null {
   const argument = node.arguments.at(0);
+  const name = getCalleeName(node) ?? '';
 
-  if (!argument || !PARSER.test(getCalleeName(node) ?? '')) {
+  if (!argument || !(PARSER.test(name) || FINDER.test(name))) {
     return null;
   }
 
@@ -109,11 +111,24 @@ function getPassedArguments(
 }
 
 /** The `decl.value` in `index + decl.value.length`. */
-function getMeasuredText(sourceCode: SourceCode, reference: TSESTree.Node): TSESTree.Node | null {
+function getMeasuredText(
+  sourceCode: SourceCode,
+  reference: TSESTree.Node,
+  seen = new Set<TSESTree.Node>(),
+): TSESTree.Node | null {
   const node = resolveConstant(sourceCode, reference);
 
+  // constants can refer to each other while the code is being written
+  if (seen.has(node)) {
+    return null;
+  }
+
+  seen.add(node);
+
   if (node.type === AST_NODE_TYPES.BinaryExpression) {
-    return getMeasuredText(sourceCode, node.left) ?? getMeasuredText(sourceCode, node.right);
+    return (
+      getMeasuredText(sourceCode, node.left, seen) ?? getMeasuredText(sourceCode, node.right, seen)
+    );
   }
 
   return node.type === AST_NODE_TYPES.MemberExpression && getStaticKey(node) === 'length'
@@ -200,7 +215,10 @@ export const noCommentShiftInReport = createPluginRule({
         // parsing the raw text also gives the right length
         const lengths = measuredFields.filter(({ variable }) => !parsedVariables.has(variable));
 
-        for (const { node, field, variable } of [...shiftedFields, ...lengths]) {
+        // several reports or parsers can use the same field
+        const usages = new Map([...shiftedFields, ...lengths].map((usage) => [usage.node, usage]));
+
+        for (const { node, field, variable } of usages.values()) {
           context.report({
             node,
             messageId: 'commentShift',
