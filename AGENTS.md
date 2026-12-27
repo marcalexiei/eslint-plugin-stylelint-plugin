@@ -22,7 +22,7 @@ pnpm lint           # lint:js + lint:docs + lint:knip (lint:docs needs a build f
 pnpm lint:publish   # attw over the packed tarball (needs a build first)
 pnpm format         # prettier --write
 pnpm build:docs     # rebuild the plugin + regenerate rule docs
-pnpm validate       # everything above
+pnpm validate       # format, build, every lint, test and typecheck
 ```
 
 ## Architecture

@@ -5,6 +5,7 @@ export default defineConfig({
     setupFiles: ['./tests-setup/rule-tester.ts'],
     // Specs touch no global state, so one worker can serve every file.
     isolate: false,
+    maxWorkers: 1,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
