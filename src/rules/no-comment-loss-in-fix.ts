@@ -1,33 +1,14 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/types';
-import type { TSESTree } from '@typescript-eslint/types';
 
 import { createPluginRule } from '../meta.js';
-import { findVariable, getDeclarator, getStaticKey, isFunction } from '../utils/ast.js';
-import { STRIPPED_FIELDS, getWalkedField, isDeclaration, usesRaws } from '../utils/postcss-node.js';
-import type { FunctionNode } from '../utils/rule-types.js';
-
-/** The function's own name, or the name of what it is assigned to. */
-function getFunctionName(node: FunctionNode): string | null {
-  if (node.type !== AST_NODE_TYPES.ArrowFunctionExpression && node.id) {
-    return node.id.name;
-  }
-
-  const { parent } = node;
-
-  return parent.type === AST_NODE_TYPES.Property
-    ? getStaticKey(parent)
-    : (getDeclarator(node)?.name ?? null);
-}
-
-function isInsideFix(node: TSESTree.Node): boolean {
-  for (let current = node.parent; current; current = current.parent) {
-    if (isFunction(current) && /^fix/i.test(getFunctionName(current) ?? '')) {
-      return true;
-    }
-  }
-
-  return false;
-}
+import { findVariable, getStaticKey } from '../utils/ast.js';
+import {
+  STRIPPED_FIELDS,
+  getWalkedField,
+  isPostcssField,
+  usesRaws,
+} from '../utils/postcss-node.js';
+import { isInsideFix } from '../utils/stylelint-fix.js';
 
 export const noCommentLossInFix = createPluginRule({
   name: 'no-comment-loss-in-fix',
@@ -65,12 +46,9 @@ export const noCommentLossInFix = createPluginRule({
           return;
         }
 
-        const walkedField = getWalkedField(sourceCode, variable);
-        const isPostcssField = walkedField
-          ? walkedField === field
-          : isInsideFix(node) && (field !== 'value' || isDeclaration(variable));
+        const isFix = getWalkedField(sourceCode, variable) !== null || isInsideFix(node);
 
-        if (isPostcssField && !usesRaws(variable, field)) {
+        if (isFix && isPostcssField(sourceCode, variable, field) && !usesRaws(variable, field)) {
           context.report({
             node,
             messageId: 'commentLoss',
