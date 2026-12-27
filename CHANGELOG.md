@@ -1,5 +1,17 @@
 # eslint-plugin-stylelint-plugin
 
+## 0.3.0
+
+### ✨ Features
+
+- Add `require-comment-in-fix-tests` rule, which reports fix tests without a comment ([#16](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/16) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Add `no-stale-raws` rule, which reports raw text that can be outdated after a fix ([#16](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/16) by [@marcalexiei](https://github.com/marcalexiei))
+
+### 🐛 Fixes
+
+- Say when the raw text can be used in the message of `no-comment-loss-in-fix` ([#16](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/16) by [@marcalexiei](https://github.com/marcalexiei))
+
 ## 0.2.1
 
 ### 🐛 Fixes
