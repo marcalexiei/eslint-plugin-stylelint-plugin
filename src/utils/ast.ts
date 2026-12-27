@@ -90,6 +90,11 @@ export function getConstantValue(variable: ScopeVariable | null): TSESTree.Expre
     : definition.node.init;
 }
 
+/** `node` without the wrapper of an optional chain. */
+function unwrapChain(node: TSESTree.Node): TSESTree.Node {
+  return node.type === AST_NODE_TYPES.ChainExpression ? node.expression : node;
+}
+
 export function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean {
   return node.range[0] >= container.range[0] && node.range[1] <= container.range[1];
 }
@@ -98,7 +103,7 @@ export function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean
 export function resolveConstant(sourceCode: SourceCode, node: TSESTree.Node): TSESTree.Node {
   // the code can be invalid while it is being written: `const a = a`
   const seen = new Set<TSESTree.Node>();
-  let current = node;
+  let current = unwrapChain(node);
 
   while (current.type === AST_NODE_TYPES.Identifier) {
     const value = getConstantValue(findVariable(sourceCode, current));
@@ -108,7 +113,7 @@ export function resolveConstant(sourceCode: SourceCode, node: TSESTree.Node): TS
     }
 
     seen.add(value);
-    current = value;
+    current = unwrapChain(value);
   }
 
   return current;

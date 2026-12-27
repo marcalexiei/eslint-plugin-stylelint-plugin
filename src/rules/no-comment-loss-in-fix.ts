@@ -39,7 +39,7 @@ export const noCommentLossInFix = createPluginRule({
     schema: [],
     messages: {
       commentLoss:
-        'PostCSS strips comments from `{{name}}.{{field}}`, so a fix based on it removes them from the source. Start from `{{name}}.raws.{{field}}.raw` when it exists.',
+        'PostCSS strips comments from `{{name}}.{{field}}`, so a fix based on it removes them from the source. Start from `{{name}}.raws.{{field}}.raw` while `{{name}}.raws.{{field}}.value` still equals `{{name}}.{{field}}`.',
     },
   },
   defaultOptions: [],
