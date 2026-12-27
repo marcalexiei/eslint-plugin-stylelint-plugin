@@ -56,6 +56,13 @@ npm i --save-dev eslint eslint-plugin-stylelint-plugin
 import { defineConfig } from 'eslint/config';
 import stylelintPlugin from 'eslint-plugin-stylelint-plugin';
 
+export default defineConfig(stylelintPlugin.configs.recommended);
+```
+
+The `recommended` config checks all JavaScript and TypeScript files.\
+The rules for `testRule()` are not part of it, enable them for the test files:
+
+```ts
 export default defineConfig(stylelintPlugin.configs.recommended, {
   files: ['**/__tests__/**/*.{js,mjs}'],
   rules: {
