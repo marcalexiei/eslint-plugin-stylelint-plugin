@@ -90,15 +90,28 @@ export function getConstantValue(variable: ScopeVariable | null): TSESTree.Expre
     : definition.node.init;
 }
 
+export function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean {
+  return node.range[0] >= container.range[0] && node.range[1] <= container.range[1];
+}
+
 /** `node`, or the value of the constant it names. */
 export function resolveConstant(sourceCode: SourceCode, node: TSESTree.Node): TSESTree.Node {
-  if (node.type !== AST_NODE_TYPES.Identifier) {
-    return node;
+  // the code can be invalid while it is being written: `const a = a`
+  const seen = new Set<TSESTree.Node>();
+  let current = node;
+
+  while (current.type === AST_NODE_TYPES.Identifier) {
+    const value = getConstantValue(findVariable(sourceCode, current));
+
+    if (!value || seen.has(value) || isInside(current, value)) {
+      break;
+    }
+
+    seen.add(value);
+    current = value;
   }
 
-  const value = getConstantValue(findVariable(sourceCode, node));
-
-  return value ? resolveConstant(sourceCode, value) : node;
+  return current;
 }
 
 /** The property `node` reads, directly or through a variable: `decl.prop`, `const { prop } = decl`. */

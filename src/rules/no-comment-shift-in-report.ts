@@ -8,6 +8,7 @@ import {
   getProperty,
   getReadProperty,
   isFunction,
+  isInside,
   resolveConstant,
 } from '../utils/ast.js';
 import { getWalkedField, usesRaws } from '../utils/postcss-node.js';
@@ -22,10 +23,6 @@ function isOffset(sourceCode: SourceCode, node: TSESTree.Node): boolean {
   const { type } = resolveConstant(sourceCode, node);
 
   return type !== AST_NODE_TYPES.Literal && type !== AST_NODE_TYPES.CallExpression;
-}
-
-function isInside(node: TSESTree.Node, container: TSESTree.Node): boolean {
-  return node.range[0] >= container.range[0] && node.range[1] <= container.range[1];
 }
 
 /** The callback which receives the node, and the local functions the node is passed to. */
