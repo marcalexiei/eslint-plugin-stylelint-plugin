@@ -24,6 +24,13 @@ ruleTester.run(noUntrimmedValueComparison.name, noUntrimmedValueComparison, {
       `),
     },
     {
+      name: 'fallbacks which are trimmed, or are not the value itself',
+      code: inFunction(dedent`
+        const value = (decl.value || '').trim();
+        if (value === 'red' || (decl.value && name) === 'red' || (name || decl.value) === 'red') {}
+      `),
+    },
+    {
       name: 'value of something else',
       code: 'if (node.value === "red" || keywords.has(token.value) || value === "red") {}',
     },
@@ -57,6 +64,15 @@ ruleTester.run(noUntrimmedValueComparison.name, noUntrimmedValueComparison, {
     },
   ],
   invalid: [
+    {
+      name: 'value with a fallback',
+      code: inFunction(dedent`
+        const value = declaration.value || '';
+        if (decl.value !== value) {}
+        keywords.has((decl.value ?? '').toLowerCase());
+      `),
+      errors: [...errors, ...errors],
+    },
     {
       name: 'comparison with a string',
       code: inFunction('if (decl.value === "red") {} if ("red" !== decl.value.toLowerCase()) {}'),

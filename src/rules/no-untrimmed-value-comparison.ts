@@ -31,6 +31,11 @@ function isWholeValue(sourceCode: SourceCode, reference: TSESTree.Node): boolean
     );
   }
 
+  // `decl.value || ''`
+  if (node.type === AST_NODE_TYPES.LogicalExpression && node.operator !== '&&') {
+    return isWholeValue(sourceCode, node.left);
+  }
+
   const read = getReadProperty(sourceCode, node);
 
   if (read?.key !== 'value' || read.object.type !== AST_NODE_TYPES.Identifier) {
