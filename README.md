@@ -57,7 +57,7 @@ import { defineConfig } from 'eslint/config';
 import stylelintPlugin from 'eslint-plugin-stylelint-plugin';
 
 export default defineConfig(stylelintPlugin.configs.recommended, {
-  files: ['**/*.test.js'],
+  files: ['**/__tests__/**/*.{js,mjs}'],
   rules: {
     'stylelint-plugin/no-identical-tests': 'error',
     'stylelint-plugin/require-test-positions': 'error',
