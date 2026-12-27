@@ -21,7 +21,7 @@ const FIELD_BY_WALKER = new Map([
 export const STRIPPED_FIELDS = new Set(FIELD_BY_WALKER.values());
 
 /** Helpers which return the raw text, named as in Stylelint. */
-const RAW_GETTER = /^get(?:AtRuleParams|DeclarationValue|RuleSelector)$/;
+export const RAW_GETTER = /^get(?:AtRuleParams|DeclarationValue|RuleSelector)$/;
 
 /** The field of the PostCSS node which a `walk*()` callback receives as `variable`. */
 export function getWalkedField(sourceCode: SourceCode, variable: ScopeVariable): string | null {
@@ -107,4 +107,17 @@ export function isDeclaration(variable: ScopeVariable): boolean {
     /^decl/i.test(variable.name) ||
     variable.references.some(({ identifier }) => isAccess(identifier.parent, identifier, 'prop'))
   );
+}
+
+/** Whether `field` of `variable` is one PostCSS strips comments from. */
+export function isPostcssField(
+  sourceCode: SourceCode,
+  variable: ScopeVariable,
+  field: string,
+): boolean {
+  const walkedField = getWalkedField(sourceCode, variable);
+
+  return walkedField
+    ? walkedField === field
+    : STRIPPED_FIELDS.has(field) && (field !== 'value' || isDeclaration(variable));
 }

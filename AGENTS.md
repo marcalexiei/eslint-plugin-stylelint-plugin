@@ -31,6 +31,7 @@ pnpm validate       # format, build, every lint, test and typecheck
 - `src/meta.ts` reads the name and version from `package.json`, and exports `createPluginRule`, which adds the docs URL to a rule.
 - `src/rules/<rule-name>.ts` holds one rule, with its spec beside it.
 - `src/utils/stylelint-report.ts` finds the calls of `stylelint.utils.report()`: `result` and `ruleName` tell them from other `report()`s.
+- `src/utils/stylelint-fix.ts` tells whether a node is inside a fix.
 - `src/utils/postcss-node.ts` tells which PostCSS node a variable holds, and whether its raw text is read.
 - `src/utils/stylelint-test.ts` finds the calls of `testRule()` and their cases.
 - `src/utils/ast.ts` holds the generic AST and scope helpers. Lookup misses return `null`, not `undefined`.
