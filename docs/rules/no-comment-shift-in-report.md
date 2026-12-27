@@ -8,11 +8,13 @@
 
 ## Rule Details
 
-Reports a parser that receives the `value` of a declaration, the `params` of an at-rule or the `selector` of a rule
-when a position found in it is then passed to `report()` as `index`.
+Reports the `value` of a declaration, the `params` of an at-rule or the `selector` of a rule when a position passed to `report()` depends on it:
 
-The node must come from the callback of `walkDecls()`, `walkAtRules()` or `walkRules()`.
-A function is a parser when its name contains `parse` or `tokenize`, like `valueParser`.
+- it is parsed, and `index` is a position found in it.
+  The text can also be passed to a local function which parses it
+- its `length` is part of `endIndex`
+
+A function is a parser when its name contains `parse` or `tokenize`, like `valueParser`, or starts with `find`, like `findFontFamily`.
 
 It is not reported when the raw text of the node is used:
 
@@ -66,7 +68,7 @@ function getDeclarationValue(decl) {
 ## Limitations
 
 - Positions found without a parser, for example with `decl.value.indexOf()`, are not checked.
-- A field which is passed to another function, and parsed there, is not checked.
+- A field which is passed to a function of another file, and parsed there, is not checked unless the function is named like a parser.
 
 ## Further Reading
 
