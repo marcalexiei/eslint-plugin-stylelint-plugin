@@ -10,7 +10,7 @@ import plugin from './index.js';
 
 const { rules = {} } = plugin as ESLint.Plugin;
 
-const recommendedRules = Object.keys(plugin.configs.recommended.rules ?? {});
+const recommendedRules = Object.keys(plugin.configs.recommended.rules);
 
 /** The sorted names of the files in `directory` with `extension`, specs excluded. */
 async function getFileNames(directory: string, extension: string): Promise<Array<string>> {
@@ -54,7 +54,7 @@ describe('recommended config', () => {
   });
 
   it('registers the plugin object that is exported', () => {
-    expect(plugin.configs.recommended.plugins?.['stylelint-plugin']).toBe(plugin);
+    expect(plugin.configs.recommended.plugins['stylelint-plugin']).toBe(plugin);
   });
 
   it('only references registered, non-deprecated rules', () => {
@@ -79,6 +79,11 @@ describe('recommended config', () => {
 
   it('has correct type shape', () => {
     expectTypeOf(plugin.configs).toHaveProperty('recommended').toBeObject();
+
+    // Oxlint's `rules` rejects `object` and `undefined`
+    expectTypeOf(plugin.configs.recommended.rules).toEqualTypeOf<
+      Record<string, 'error' | 'warn'>
+    >();
 
     // keys different from recommended should not be types
     expectTypeOf(plugin.configs).not.toMatchObjectType<{
