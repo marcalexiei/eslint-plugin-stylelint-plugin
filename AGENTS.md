@@ -106,14 +106,7 @@ feat: <summary of the change>
 
 ## Releasing
 
-Releases use npm staged publishing (`stagedPublishing` in `.changeset/config.json`).
-A new version cannot be installed until a maintainer approves it on npm.
-
-- `release.yml` runs on every push to `main`. It opens the `chore: release` PR. After that PR merges, it builds the package and stages it on npm.
-- `release-tags.yml` runs by hand, after the approval. It creates the tag and the GitHub release, then comments on the released PRs and issues.
-
-Both need the `release-npm` environment with `RELEASE_HELPER_APP_ID` and `RELEASE_HELPER_PRIVATE_KEY`,
-and a trusted publisher on npm that allows only `npm stage publish`, from `release.yml`.
+Releases use Changesets and npm staged publishing: <https://marcalexiei.github.io/contribute/release-npm-staged-publishing.html>
 
 ## Adding a new rule
 
