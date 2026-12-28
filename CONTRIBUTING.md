@@ -104,15 +104,9 @@ We follow the commit rules described here:
 
 ## Release 🚀
 
-Releases are handled via Changesets. See the release guide for details:
+Releases are handled via Changesets and npm staged publishing. See the release guide for details:
 
-<https://marcalexiei.github.io/contribute/release-changesets.html>
-
-New versions are staged on npm. Nobody can install them until they are approved:
-
-1. Merge the `chore: release` pull request. CI stages the new version on npm.
-2. Approve it on npm (`npm stage approve <id>`, or the Staged Packages tab).
-3. Run the Release Tags workflow by hand. It creates the tag and GitHub release, and comments on the released PRs and issues.
+<https://marcalexiei.github.io/contribute/release-npm-staged-publishing.html>
 
 ---
 
