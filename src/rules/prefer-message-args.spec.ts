@@ -79,6 +79,40 @@ ruleTester.run(preferMessageArgs.name, preferMessageArgs, {
       errors: [{ messageId: 'preferMessageArgs' }],
     },
     {
+      name: 'multiple lines indented with tabs',
+      code: [
+        '\tutils.report({',
+        '\t\tmessage: messages.rejected(name),',
+        '\t\tnode,',
+        '\t\tresult,',
+        '\t\truleName,',
+        '\t});',
+      ].join('\n'),
+      output: [
+        '\tutils.report({',
+        '\t\tmessage: messages.rejected,',
+        '\t\tmessageArgs: [name],',
+        '\t\tnode,',
+        '\t\tresult,',
+        '\t\truleName,',
+        '\t});',
+      ].join('\n'),
+      errors: [{ messageId: 'preferMessageArgs' }],
+    },
+    {
+      name: 'multiple lines, with the message after the opening brace',
+      code: [
+        '\tutils.report({ message: messages.rejected(name),',
+        '\t\tnode, result, ruleName });',
+      ].join('\n'),
+      output: [
+        '\tutils.report({ message: messages.rejected,',
+        `\t${' '.repeat('utils.report({ '.length)}messageArgs: [name],`,
+        '\t\tnode, result, ruleName });',
+      ].join('\n'),
+      errors: [{ messageId: 'preferMessageArgs' }],
+    },
+    {
       name: 'quoted keys',
       code: 'utils.report({ "message": messages.rejected(name), node, result, "ruleName": ruleName });',
       output:
