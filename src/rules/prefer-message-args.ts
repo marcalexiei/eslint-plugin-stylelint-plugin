@@ -69,7 +69,10 @@ function createFix(
   }
 
   const isMultiline = problem.loc.start.line !== problem.loc.end.line;
-  const indent = ' '.repeat(message.loc.start.column);
+  const [messageStart] = message.range;
+  const indent = sourceCode.text
+    .slice(messageStart - message.loc.start.column, messageStart)
+    .replaceAll(/\S/g, ' ');
   const separator = isMultiline ? `,\n${indent}` : ', ';
 
   return (fixer) => [
