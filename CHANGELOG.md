@@ -1,5 +1,23 @@
 # eslint-plugin-stylelint-plugin
 
+## 0.4.0
+
+### ✨ Features
+
+- Add `no-replace-in-fix` rule, which reports fixes that can change something else than the reported problem ([#20](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/20) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Find more shifted positions in `no-comment-shift-in-report`, such as `endIndex: index + decl.value.length` ([#21](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/21) by [@marcalexiei](https://github.com/marcalexiei))
+
+### 🐛 Fixes
+
+- Stop `no-case-sensitive-name-comparison` and `no-untrimmed-value-comparison` crashing on constants which refer to each other ([#22](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/22) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Check values with a fallback, such as `decl.value || ''`, in `no-untrimmed-value-comparison` ([#18](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/18) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Keep the indentation of files indented with tabs in the fix of `prefer-message-args` ([#23](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/23) by [@marcalexiei](https://github.com/marcalexiei))
+
+- Type `configs.recommended.rules` so that an Oxlint config accepts it ([#25](https://github.com/marcalexiei/eslint-plugin-stylelint-plugin/pull/25) by [@marcalexiei](https://github.com/marcalexiei))
+
 ## 0.3.0
 
 ### ✨ Features
