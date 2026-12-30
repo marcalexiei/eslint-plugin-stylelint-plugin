@@ -97,7 +97,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['tests-setup/**/*.ts', 'eslint-doc-generator.config.ts'],
+    files: ['tests-setup/**/*.ts'],
     rules: {
       'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }],
     },
